@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { GAME_CONFIG } from "../src/config.js";
 import { SHELVES, STORIES } from "../src/data/stories.js";
+import { BACKDROP_PATHS, STORY_SPRITE_PATHS, getChapterScene } from "../src/data/story-scenes.js";
 import { createProfile, loadState, updateProfile, addHallOfFameEntry, STORAGE_KEY } from "../src/storage.js";
 
 function makeMemStorage() {
@@ -44,4 +45,22 @@ test("profile, completed stories star tally, and Hall of Fame persistence", () =
   assert.equal(loadState(mem).profiles[0].totalStars, 6);
   addHallOfFameEntry({ name: "Thea", heroId: "thea", stars: 6, storiesRead: 2 }, mem);
   assert.equal(loadState(mem).hallOfFame[0].stars, 6);
+});
+
+test("every chapter of all 30 stories maps to an existing 8-bit backdrop and valid story sprites", () => {
+  for (const [k, rel] of Object.entries(BACKDROP_PATHS)) {
+    assert.ok(fs.existsSync(path.resolve(rel)), `Missing backdrop ${k}: ${rel}`);
+  }
+  for (const [k, rel] of Object.entries(STORY_SPRITE_PATHS)) {
+    assert.ok(fs.existsSync(path.resolve(rel)), `Missing story sprite ${k}: ${rel}`);
+  }
+  for (const st of STORIES) {
+    for (let i = 0; i < st.pages.length; i++) {
+      const sc = getChapterScene(st.id, i);
+      assert.ok(BACKDROP_PATHS[sc.bg], `Invalid backdrop ${sc.bg} on ${st.id} ch.${i + 1}`);
+      for (const actor of sc.cast || []) {
+        assert.ok(fs.existsSync(path.resolve(actor.sprite)), `Missing cast sprite ${actor.sprite} on ${st.id} ch.${i + 1}`);
+      }
+    }
+  }
 });

@@ -1,8 +1,9 @@
 import { getStory } from "../data/stories.js";
+import { getChapterScene, BACKDROP_PATHS } from "../data/story-scenes.js";
 import { getHero } from "../data/heroes.js";
 import { gameAudio } from "../audio.js";
 import { gameTts } from "../tts.js";
-import { drawHeroSprite } from "../sprites.js";
+import { drawHeroSprite, loadSpriteImage, preloadSprites } from "../sprites.js";
 import { updateProfile } from "../storage.js";
 import { launchConfettiShower, launchFlyingStar } from "../effects.js";
 
@@ -36,6 +37,15 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
   const hero = getHero(profile.heroId);
   const theme = SCENE_THEMES[story.scene] || SCENE_THEMES.meadow;
 
+  // Preload all backdrops & cast sprites used by this story's chapters
+  const storyAssets = [];
+  for (let i = 0; i < story.pages.length; i++) {
+    const sc = getChapterScene(story.id, i);
+    if (BACKDROP_PATHS[sc.bg]) storyAssets.push(BACKDROP_PATHS[sc.bg]);
+    for (const c of sc.cast || []) storyAssets.push(c.sprite);
+  }
+  preloadSprites(storyAssets);
+
   gameAudio.playBgm("./assets/music/nursery.mp3");
 
   let pageIdx = 0; // 0..pages.length-1 = story pages; >= pages.length = quiz
@@ -63,7 +73,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       </div>
 
       <div class="pixel-panel chase-arena-wrap">
-        <canvas id="storyCanvas" class="chase-canvas" width="840" height="175"></canvas>
+        <canvas id="storyCanvas" class="chase-canvas" width="840" height="240"></canvas>
       </div>
 
       <div class="pixel-panel" style="padding:16px;margin-bottom:10px;" id="storyBody"></div>
@@ -189,28 +199,165 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
     });
   }
 
+  function drawAtmosphereFx(gctx, fx, W, H, groundY, t) {
+    gctx.save();
+    if (fx === "snow") {
+      gctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      for (let i = 0; i < 38; i++) {
+        const sx = ((i * 73 + t * (22 + (i % 4) * 8) + Math.sin(t * 2 + i) * 14) % (W + 20)) - 10;
+        const sy = ((i * 41 + t * (34 + (i % 5) * 9)) % (H + 10)) - 5;
+        const sz = 2 + (i % 3);
+        gctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
+      }
+    } else if (fx === "rain") {
+      gctx.strokeStyle = "rgba(186, 230, 253, 0.65)";
+      gctx.lineWidth = 2;
+      for (let i = 0; i < 36; i++) {
+        const rx = ((i * 59 - t * 140) % (W + 40) + W + 40) % (W + 40) - 20;
+        const ry = ((i * 37 + t * 260) % (H + 30)) - 15;
+        gctx.beginPath();
+        gctx.moveTo(rx, ry);
+        gctx.lineTo(rx - 6, ry + 14);
+        gctx.stroke();
+      }
+    } else if (fx === "rainbow") {
+      const colors = ["rgba(239,68,68,0.45)", "rgba(249,115,22,0.45)", "rgba(234,179,8,0.45)", "rgba(34,197,94,0.45)", "rgba(59,130,246,0.45)", "rgba(168,85,247,0.45)"];
+      colors.forEach((col, i) => {
+        gctx.strokeStyle = col;
+        gctx.lineWidth = 6;
+        gctx.beginPath();
+        gctx.arc(W * 0.52, groundY + 42, 220 - i * 7, Math.PI * 1.08, Math.PI * 1.92);
+        gctx.stroke();
+      });
+    } else if (fx === "stars") {
+      for (let i = 0; i < 24; i++) {
+        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + i * 1.3));
+        gctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
+        const x = (i * 97 + 23) % W;
+        const y = (i * 31 + 12) % Math.floor(groundY * 0.65);
+        gctx.fillRect(x, y, 3, 3);
+      }
+    } else if (fx === "sunbeams") {
+      gctx.fillStyle = "rgba(254, 243, 199, 0.14)";
+      for (let i = 0; i < 5; i++) {
+        const bx = 120 + i * 165 + Math.sin(t * 0.7 + i) * 18;
+        gctx.beginPath();
+        gctx.moveTo(bx - 18, 0);
+        gctx.lineTo(bx + 26, 0);
+        gctx.lineTo(bx + 90, groundY + 20);
+        gctx.lineTo(bx + 15, groundY + 20);
+        gctx.closePath();
+        gctx.fill();
+      }
+    } else if (fx === "fireflies") {
+      for (let i = 0; i < 16; i++) {
+        const fxX = (i * 61 + Math.sin(t * 1.4 + i) * 26 + W) % W;
+        const fxY = groundY - 20 - ((i * 29) % 110) + Math.cos(t * 2 + i) * 10;
+        const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + i));
+        gctx.fillStyle = `rgba(253, 224, 71, ${a.toFixed(2)})`;
+        gctx.beginPath();
+        gctx.arc(fxX, fxY, 3.2, 0, Math.PI * 2);
+        gctx.fill();
+      }
+    } else if (fx === "torch" || fx === "glow") {
+      const a = 0.10 + 0.06 * Math.sin(t * 7);
+      gctx.fillStyle = fx === "torch" ? `rgba(251, 146, 60, ${a.toFixed(2)})` : `rgba(56, 189, 248, ${a.toFixed(2)})`;
+      gctx.fillRect(0, 0, W, H);
+    } else if (fx === "birds") {
+      gctx.strokeStyle = "#1b2a4a";
+      gctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const bx = ((i * 220 + t * 38) % (W + 60)) - 30;
+        const by = 28 + (i % 3) * 22 + Math.sin(t * 4 + i) * 5;
+        const flap = Math.sin(t * 9 + i) * 4;
+        gctx.beginPath();
+        gctx.moveTo(bx - 7, by - flap);
+        gctx.lineTo(bx, by);
+        gctx.lineTo(bx + 7, by - flap);
+        gctx.stroke();
+      }
+    } else if (fx === "sparks" || fx === "launch") {
+      for (let i = 0; i < 18; i++) {
+        const px = W * 0.52 + Math.sin(t * 5 + i * 2.1) * (fx === "launch" ? 80 : 120);
+        const py = groundY - ((t * 70 + i * 23) % 140);
+        gctx.fillStyle = fx === "launch" ? "rgba(255,255,255,0.75)" : "rgba(253,224,71,0.9)";
+        gctx.fillRect(Math.round(px), Math.round(py), fx === "launch" ? 7 : 4, fx === "launch" ? 7 : 4);
+      }
+    }
+    gctx.restore();
+  }
+
   function animateScene(ts) {
     const t = ts / 1000;
     const canvas = rootEl.querySelector("#storyCanvas");
     if (canvas) {
       const gctx = canvas.getContext("2d");
-      const W = canvas.width, H = canvas.height, groundY = H - 38;
-      const grad = gctx.createLinearGradient(0, 0, 0, groundY);
-      grad.addColorStop(0, theme.skyA);
-      grad.addColorStop(1, theme.skyB);
-      gctx.fillStyle = grad;
-      gctx.fillRect(0, 0, W, groundY);
-      gctx.fillStyle = theme.ground;
-      gctx.fillRect(0, groundY, W, H - groundY);
+      const W = canvas.width, H = canvas.height, groundY = H - 34;
+      const activeIdx = Math.min(pageIdx, story.pages.length - 1);
+      const scene = getChapterScene(story.id, activeIdx);
 
-      gctx.font = "34px sans-serif";
-      gctx.textAlign = "center";
-      for (let i = 0; i < 4; i++) {
-        const px = 110 + i * 200;
-        gctx.fillText(i === 2 ? story.icon : theme.prop, px, groundY - 16 + Math.sin(t * 2 + i) * 4);
+      // 1. Draw real 8-bit panoramic backdrop (fallback to theme gradient while loading)
+      const bgImg = loadSpriteImage(BACKDROP_PATHS[scene.bg]);
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        gctx.imageSmoothingEnabled = false;
+        gctx.drawImage(bgImg, 0, 0, W, H);
+      } else {
+        const grad = gctx.createLinearGradient(0, 0, 0, groundY);
+        grad.addColorStop(0, theme.skyA);
+        grad.addColorStop(1, theme.skyB);
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, W, groundY);
+        gctx.fillStyle = theme.ground;
+        gctx.fillRect(0, groundY, W, H - groundY);
       }
-      const walkX = 180 + ((pageIdx + 1) * 140) + Math.sin(t * 1.8) * 18;
-      drawHeroSprite(gctx, hero, Math.min(W - 90, walkX), groundY + 4, 70, {
+
+      // 2. Draw live chapter atmosphere effects (snow, rain, rainbow, sunbeams, stars, birds, etc.)
+      drawAtmosphereFx(gctx, scene.fx, W, H, groundY, t);
+
+      // 3. Draw chapter-specific props & objects
+      gctx.textAlign = "center";
+      gctx.textBaseline = "middle";
+      for (let i = 0; i < (scene.props || []).length; i++) {
+        const pr = scene.props[i];
+        let px = pr.x * W;
+        let py = pr.y * H;
+        if (pr.anim === "float") py += Math.sin(t * 2.4 + i) * 6;
+        else if (pr.anim === "bob") py += Math.sin(t * 3.8 + i) * 3.5;
+        else if (pr.anim === "fly") {
+          px = ((pr.x * W + t * 28) % (W + 40)) - 20;
+          py += Math.sin(t * 4 + i) * 7;
+        }
+        gctx.font = `${pr.size || 32}px sans-serif`;
+        gctx.fillText(pr.icon, Math.round(px), Math.round(py));
+      }
+
+      // 4. Draw transparent 8-bit story character & object sprites
+      for (let i = 0; i < (scene.cast || []).length; i++) {
+        const actor = scene.cast[i];
+        const spImg = loadSpriteImage(actor.sprite);
+        if (!spImg || !spImg.complete || spImg.naturalWidth === 0) continue;
+        const sz = actor.size || 86;
+        let ax = actor.x * W;
+        let ay = groundY + (actor.y || 0);
+        if (actor.anim === "bob") ay += Math.sin(t * 3.2 + i) * 4;
+        else if (actor.anim === "float") ay += Math.sin(t * 2.2 + i) * 7;
+        else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + i)) * -3;
+        else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + i) * 16;
+
+        // Grounded contact shadow
+        gctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+        gctx.beginPath();
+        gctx.ellipse(ax, groundY + 4, sz * 0.28, 5, 0, 0, Math.PI * 2);
+        gctx.fill();
+
+        gctx.imageSmoothingEnabled = false;
+        gctx.drawImage(spImg, Math.round(ax - sz / 2), Math.round(ay - sz + 6), sz, sz);
+      }
+
+      // 5. Draw the player's animated hero sprite
+      const baseHeroX = (scene.heroX ?? 0.25) * W;
+      const walkX = completed ? baseHeroX : baseHeroX + Math.sin(t * 1.6) * 14;
+      drawHeroSprite(gctx, hero, Math.min(W - 80, Math.max(60, walkX)), groundY + 6, 74, {
         time: t,
         mode: completed ? "cheer" : "walk",
         dir: completed ? "down" : "right"
