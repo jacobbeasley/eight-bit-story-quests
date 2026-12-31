@@ -1,5 +1,7 @@
 # 8-Bit Story Quests 📚🏰
 
+![Gameplay Demo](./assets/demo.gif)
+
 Interactive, illustrated 8-bit RPG storybooks with **🔊 Read-Aloud** narration, collectible Story Badges, and comprehension quests for ages 6–10!
 
 **[▶ Play Now on GitHub Pages](https://jacobbeasley.github.io/eight-bit-story-quests/)**
