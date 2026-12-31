@@ -100,7 +100,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
           </button>
         </div>
       `;
-      body.querySelector("#btnReadAloud").addEventListener("click", () => { gameAudio.playClick(); gameTts.speak(`${p.heading}. ${p.text}`); });
+      body.querySelector("#btnReadAloud").addEventListener("click", () => { gameAudio.playClick(); gameTts.speak(`${p.heading}. ${p.text}`, { force: true }); });
       body.querySelector("#btnPrevPage").addEventListener("click", () => { if (pageIdx > 0) { gameAudio.playClick(); pageIdx--; render(); } });
       body.querySelector("#btnNextPage").addEventListener("click", () => { gameAudio.playClick(); pageIdx++; render(); });
       gameTts.speak(`${p.heading}. ${p.text}`);
