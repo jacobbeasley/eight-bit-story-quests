@@ -61,13 +61,19 @@ export function renderLibraryScreen(rootEl, ctx) {
         <div class="world-grid">
           ${shelfStories.map((st) => {
             const isDone = doneSet.has(st.id);
+            const chCount = st.pages.length;
+            const isEpic = chCount >= 14;
+            const bm = Number(prof.storyProgress?.[st.id] || 0);
+            const inProgress = !isDone && bm > 0 && bm < chCount;
+            const bmPct = isDone ? 100 : inProgress ? Math.round(((bm + 1) / chCount) * 100) : 0;
             return `
               <div class="world-card${isDone ? " is-selected" : ""}" data-story="${st.id}" style="cursor:pointer;">
-                <span class="world-num" style="background:${shelfObj.bg};color:${shelfObj.color};">${st.icon} ${isDone ? "★★★ READ!" : "NEW STORY"}</span>
+                <span class="world-num" style="background:${shelfObj.bg};color:${shelfObj.color};">${st.icon} ${isDone ? "★★★ READ!" : isEpic ? `EPIC · ${chCount} CH.` : `${chCount} CHAPTERS`}</span>
                 <div class="world-name">${esc(st.title)}</div>
                 <div class="world-meta" style="margin-top:4px;">Badge: <strong>${esc(st.badge)}</strong></div>
+                ${inProgress ? `<div style="margin-top:6px;font-family:var(--font-mono);font-size:11px;font-weight:900;color:var(--teal-dark);">🔖 Bookmark: Ch. ${bm + 1}/${chCount}</div><div style="width:100%;height:6px;background:#e2e8f0;border:1.5px solid #1b2a4a;border-radius:99px;overflow:hidden;margin-top:3px;"><div style="width:${bmPct}%;height:100%;background:var(--teal);"></div></div>` : ""}
                 <div style="margin-top:8px;">
-                  <span class="btn btn-primary btn-sm" style="display:inline-flex;">${isDone ? "📖 Read Again" : "▶ Open Book"}</span>
+                  <span class="btn btn-primary btn-sm" style="display:inline-flex;">${isDone ? "📖 Read Again" : inProgress ? `▶ Continue Ch.${bm + 1}` : "▶ Open Book"}</span>
                 </div>
               </div>
             `;

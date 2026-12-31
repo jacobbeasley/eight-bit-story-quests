@@ -201,10 +201,18 @@ export const STORY_SCENES = {
   ]
 };
 
-export function getChapterScene(storyId, pageIdx) {
+export function getChapterScene(storyId, pageIdx, totalPages = 3) {
   const list = STORY_SCENES[storyId];
   if (list && list.length > 0) {
-    return list[Math.min(Math.max(0, pageIdx), list.length - 1)];
+    const safeTotal = Math.max(1, Number(totalPages) || list.length);
+    const actIdx = safeTotal <= list.length
+      ? Math.min(Math.max(0, pageIdx), list.length - 1)
+      : Math.min(list.length - 1, Math.floor((Math.max(0, pageIdx) / safeTotal) * list.length));
+    const base = list[actIdx];
+    // Gently advance hero position across chapters within each act so every chapter feels alive
+    const frac = safeTotal > 1 ? Math.max(0, Math.min(1, pageIdx / (safeTotal - 1))) : 0;
+    const heroX = Math.max(0.14, Math.min(0.42, (base.heroX ?? 0.24) + (frac - 0.5) * 0.08));
+    return { ...base, heroX };
   }
   return { bg: "garden_eden", fx: "clouds", cast: [], props: [], heroX: 0.28 };
 }

@@ -29,13 +29,19 @@ test("all 4 shelves and all 30 stories (including 12 Bible stories) have valid c
   assert.equal(STORIES.filter((s) => s.shelf === "legends").length, 6);
   assert.equal(STORIES.filter((s) => s.shelf === "us_history").length, 6);
   assert.equal(STORIES.filter((s) => s.shelf === "world_history").length, 6);
+  let epicCount = 0;
+  let totalChapters = 0;
   for (const st of STORIES) {
-    assert.ok(st.pages.length >= 3, `${st.id} needs >= 3 pages`);
-    assert.ok(st.quiz.length >= 2, `${st.id} needs >= 2 quiz questions`);
+    assert.ok(st.pages.length >= 8, `${st.id} needs >= 8 chapters`);
+    if (st.pages.length >= 15) epicCount++;
+    totalChapters += st.pages.length;
+    assert.ok(st.quiz.length >= 4, `${st.id} needs >= 4 quiz questions`);
     for (const q of st.quiz) {
       assert.ok(q.q && q.a && q.wrong.length === 3);
     }
   }
+  assert.ok(epicCount >= 12, `Expected >= 12 grand epics (15+ chapters), got ${epicCount}`);
+  assert.ok(totalChapters >= 350, `Expected >= 350 total chapters, got ${totalChapters}`);
 });
 
 test("profile, completed stories star tally, and Hall of Fame persistence", () => {
@@ -56,7 +62,7 @@ test("every chapter of all 30 stories maps to an existing 8-bit backdrop and val
   }
   for (const st of STORIES) {
     for (let i = 0; i < st.pages.length; i++) {
-      const sc = getChapterScene(st.id, i);
+      const sc = getChapterScene(st.id, i, st.pages.length);
       assert.ok(BACKDROP_PATHS[sc.bg], `Invalid backdrop ${sc.bg} on ${st.id} ch.${i + 1}`);
       for (const actor of sc.cast || []) {
         assert.ok(fs.existsSync(path.resolve(actor.sprite)), `Missing cast sprite ${actor.sprite} on ${st.id} ch.${i + 1}`);

@@ -54,6 +54,7 @@ class GameTTS {
       };
       u.onend = () => {
         if (gameAudio.bgmAudio) gameAudio.bgmAudio.volume = 0.34;
+        if (typeof opts.onDone === "function") opts.onDone();
       };
       u.onerror = () => {
         if (gameAudio.bgmAudio) gameAudio.bgmAudio.volume = 0.34;

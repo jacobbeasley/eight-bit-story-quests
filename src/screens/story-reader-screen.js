@@ -40,7 +40,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
   // Preload all backdrops & cast sprites used by this story's chapters
   const storyAssets = [];
   for (let i = 0; i < story.pages.length; i++) {
-    const sc = getChapterScene(story.id, i);
+    const sc = getChapterScene(story.id, i, story.pages.length);
     if (BACKDROP_PATHS[sc.bg]) storyAssets.push(BACKDROP_PATHS[sc.bg]);
     for (const c of sc.cast || []) storyAssets.push(c.sprite);
   }
@@ -48,10 +48,29 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
 
   gameAudio.playBgm("./assets/music/nursery.mp3");
 
-  let pageIdx = 0; // 0..pages.length-1 = story pages; >= pages.length = quiz
+  const savedBookmark = Number(profile.storyProgress?.[story.id] || 0);
+  let pageIdx = Number.isFinite(savedBookmark) && savedBookmark >= 0 && savedBookmark < story.pages.length ? savedBookmark : 0;
   let quizIdx = 0;
   let rafId = null;
   let completed = false;
+  let autoPlay = false;
+  let autoPlayTimer = null;
+
+  function saveBookmark(idx) {
+    updateProfile(profile.id, (p) => {
+      if (!p.storyProgress) p.storyProgress = {};
+      if (idx >= story.pages.length) delete p.storyProgress[story.id];
+      else p.storyProgress[story.id] = idx;
+    });
+    ctx.refreshState();
+  }
+
+  function clearAutoTimer() {
+    if (autoPlayTimer) {
+      clearTimeout(autoPlayTimer);
+      autoPlayTimer = null;
+    }
+  }
 
   function render() {
     const state = ctx.getState();
@@ -79,7 +98,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       <div class="pixel-panel" style="padding:16px;margin-bottom:10px;" id="storyBody"></div>
     `;
 
-    rootEl.querySelector("#btnBackLib")?.addEventListener("click", () => { gameAudio.playBack(); ctx.goLibrary(); });
+    rootEl.querySelector("#btnBackLib")?.addEventListener("click", () => { clearAutoTimer(); autoPlay = false; gameTts.stop(); gameAudio.playBack(); ctx.goLibrary(); });
     rootEl.querySelector("#btnVoice")?.addEventListener("click", () => { ctx.toggleVoice(); render(); });
     rootEl.querySelector("#btnSfx")?.addEventListener("click", () => { ctx.toggleSfx(); render(); });
     rootEl.querySelector("#btnBgm")?.addEventListener("click", () => { ctx.toggleBgm("./assets/music/nursery.mp3"); render(); });
@@ -87,23 +106,67 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
     const body = rootEl.querySelector("#storyBody");
     if (!inQuiz) {
       const p = story.pages[pageIdx];
+      const pct = Math.round(((pageIdx + 1) / story.pages.length) * 100);
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <h2 style="font-family:var(--font-mono);margin:0;font-size:18px;">Chapter ${pageIdx + 1}/${story.pages.length}: ${esc(p.heading)}</h2>
-          <button type="button" class="btn btn-gold btn-sm" id="btnReadAloud">🔊 Read Aloud</button>
+          <h2 style="font-family:var(--font-mono);margin:0;font-size:clamp(15px,2.8vw,18px);">Chapter ${pageIdx + 1}/${story.pages.length}: ${esc(p.heading)}</h2>
+          <div class="hud-group" style="gap:6px;">
+            <select id="selChapterJump" class="pixel-input" style="padding:4px 6px;font-size:12px;max-width:165px;" title="Jump to Chapter">
+              ${story.pages.map((pg, idx) => `<option value="${idx}"${idx === pageIdx ? " selected" : ""}>Ch.${idx + 1}: ${esc(pg.heading.slice(0, 20))}</option>`).join("")}
+            </select>
+            <button type="button" class="btn btn-gold btn-sm" id="btnReadAloud">🔊 Read Aloud</button>
+            <button type="button" class="btn btn-sm${autoPlay ? " btn-primary" : ""}" id="btnAutoPlay" title="Auto-read and turn pages">${autoPlay ? "⏸ Pause Auto" : "▶ Auto-Play"}</button>
+          </div>
         </div>
-        <p style="font-size:clamp(15px,2.8vw,18px);line-height:1.65;margin:8px 0 16px;color:var(--ink);">${esc(p.text)}</p>
+        <div style="width:100%;height:7px;background:#e2e8f0;border:2px solid #1b2a4a;border-radius:99px;overflow:hidden;margin-bottom:10px;">
+          <div style="width:${pct}%;height:100%;background:var(--teal);transition:width 0.25s ease;"></div>
+        </div>
+        <p style="font-size:clamp(15px,2.8vw,18px);line-height:1.7;margin:8px 0 16px;color:var(--ink);white-space:pre-line;">${esc(p.text)}</p>
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <button type="button" class="btn" id="btnPrevPage" ${pageIdx === 0 ? "disabled" : ""}>◀ Previous</button>
           <button type="button" class="btn btn-primary" id="btnNextPage" style="font-size:15px;">
-            ${pageIdx === story.pages.length - 1 ? "✨ Story Quest Quiz ▶" : "Next Page ▶"}
+            ${pageIdx === story.pages.length - 1 ? "✨ Story Quest Quiz ▶" : "Next Chapter ▶"}
           </button>
         </div>
       `;
-      body.querySelector("#btnReadAloud").addEventListener("click", () => { gameAudio.playClick(); gameTts.speak(`${p.heading}. ${p.text}`, { force: true }); });
-      body.querySelector("#btnPrevPage").addEventListener("click", () => { if (pageIdx > 0) { gameAudio.playClick(); pageIdx--; render(); } });
-      body.querySelector("#btnNextPage").addEventListener("click", () => { gameAudio.playClick(); pageIdx++; render(); });
-      gameTts.speak(`${p.heading}. ${p.text}`);
+      const speakCurrent = (force = false) => {
+        clearAutoTimer();
+        gameTts.speak(`Chapter ${pageIdx + 1}: ${p.heading}. ${p.text}`, {
+          force,
+          onDone: () => {
+            if (!autoPlay) return;
+            autoPlayTimer = setTimeout(() => {
+              if (!autoPlay) return;
+              if (pageIdx < story.pages.length - 1) {
+                pageIdx++;
+                saveBookmark(pageIdx);
+                render();
+              } else {
+                autoPlay = false;
+                render();
+              }
+            }, 850);
+          }
+        });
+      };
+      body.querySelector("#selChapterJump").addEventListener("change", (e) => {
+        clearAutoTimer();
+        gameAudio.playClick();
+        pageIdx = Number(e.target.value);
+        saveBookmark(pageIdx);
+        render();
+      });
+      body.querySelector("#btnReadAloud").addEventListener("click", () => { gameAudio.playClick(); speakCurrent(true); });
+      body.querySelector("#btnAutoPlay").addEventListener("click", () => {
+        gameAudio.playClick();
+        autoPlay = !autoPlay;
+        if (!autoPlay) { clearAutoTimer(); gameTts.stop(); render(); }
+        else { render(); speakCurrent(true); }
+      });
+      body.querySelector("#btnPrevPage").addEventListener("click", () => { if (pageIdx > 0) { clearAutoTimer(); gameAudio.playClick(); pageIdx--; saveBookmark(pageIdx); render(); } });
+      body.querySelector("#btnNextPage").addEventListener("click", () => { clearAutoTimer(); gameAudio.playClick(); pageIdx++; saveBookmark(pageIdx); render(); });
+      if (autoPlay) speakCurrent(true);
+      else speakCurrent(false);
     } else {
       const qObj = story.quiz[quizIdx];
       const choices = shuffle([qObj.a, ...qObj.wrong]);
@@ -294,7 +357,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       const gctx = canvas.getContext("2d");
       const W = canvas.width, H = canvas.height, groundY = H - 34;
       const activeIdx = Math.min(pageIdx, story.pages.length - 1);
-      const scene = getChapterScene(story.id, activeIdx);
+      const scene = getChapterScene(story.id, activeIdx, story.pages.length);
 
       // 1. Draw real 8-bit panoramic backdrop (fallback to theme gradient while loading)
       const bgImg = loadSpriteImage(BACKDROP_PATHS[scene.bg]);
@@ -368,5 +431,5 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
 
   render();
   rafId = requestAnimationFrame(animateScene);
-  return () => { if (rafId) cancelAnimationFrame(rafId); };
+  return () => { clearAutoTimer(); autoPlay = false; if (rafId) cancelAnimationFrame(rafId); };
 }
