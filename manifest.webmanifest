@@ -1,0 +1,17 @@
+{
+  "id": "/eight-bit-story-quests/",
+  "name": "8-Bit Story Quests",
+  "short_name": "Story Quests",
+  "description": "Interactive 8-bit illustrated storybooks with Read-Aloud voice: Bible Adventures, Classic Legends, American History & World History!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f0e1",
+  "theme_color": "#1b2a4a",
+  "icons": [
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "eight-bit-story-quests",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Illustrated 8-bit RPG interactive storybooks covering Bible Adventures, Classic Legends, American History, and World History for ages 6-10.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs"
+  },
+  "license": "Apache-2.0"
+}

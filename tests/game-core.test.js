@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { GAME_CONFIG } from "../src/config.js";
+import { SHELVES, STORIES } from "../src/data/stories.js";
+import { createProfile, loadState, updateProfile, addHallOfFameEntry, STORAGE_KEY } from "../src/storage.js";
+
+function makeMemStorage() {
+  const map = new Map();
+  return { getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => map.set(k, String(v)), removeItem: (k) => map.delete(k) };
+}
+
+test("same-origin isolation guard: unique storageKey, cachePrefix, and manifest id", () => {
+  assert.equal(GAME_CONFIG.storageKey, "sbq_game_state_v1");
+  assert.equal(STORAGE_KEY, "sbq_game_state_v1");
+  assert.equal(GAME_CONFIG.cachePrefix, "sbq-pwa-");
+  const manifest = JSON.parse(fs.readFileSync(path.resolve("manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.id, "/eight-bit-story-quests/");
+  const sw = fs.readFileSync(path.resolve("sw.js"), "utf8");
+  assert.ok(sw.includes('const CACHE_PREFIX = "sbq-pwa-"'));
+});
+
+test("all 4 shelves and all 30 stories (including 12 Bible stories) have valid chapters & quizzes", () => {
+  assert.equal(SHELVES.length, 4);
+  assert.equal(STORIES.length, 30);
+  assert.equal(STORIES.filter((s) => s.shelf === "bible").length, 12);
+  assert.equal(STORIES.filter((s) => s.shelf === "legends").length, 6);
+  assert.equal(STORIES.filter((s) => s.shelf === "us_history").length, 6);
+  assert.equal(STORIES.filter((s) => s.shelf === "world_history").length, 6);
+  for (const st of STORIES) {
+    assert.ok(st.pages.length >= 3, `${st.id} needs >= 3 pages`);
+    assert.ok(st.quiz.length >= 2, `${st.id} needs >= 2 quiz questions`);
+    for (const q of st.quiz) {
+      assert.ok(q.q && q.a && q.wrong.length === 3);
+    }
+  }
+});
+
+test("profile, completed stories star tally, and Hall of Fame persistence", () => {
+  const mem = makeMemStorage();
+  const { profile } = createProfile("Thea", "thea", mem);
+  updateProfile(profile.id, (p) => { p.completedStoryIds.push("adam-and-eve", "queen-esther"); }, mem);
+  assert.equal(loadState(mem).profiles[0].totalStars, 6);
+  addHallOfFameEntry({ name: "Thea", heroId: "thea", stars: 6, storiesRead: 2 }, mem);
+  assert.equal(loadState(mem).hallOfFame[0].stars, 6);
+});
