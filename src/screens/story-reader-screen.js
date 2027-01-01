@@ -646,6 +646,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
 
       // 5. Build Y-depth sorted renderables (Painter's Algorithm across Back / Mid / Front lanes)
       const isShipDeck = scene.bg === "ship_deck_view";
+      const LANE_SCALE = { back: 0.88, mid: 1.0, front: 1.06 };
       const renderables = [];
       for (let i = 0; i < (scene.cast || []).length; i++) {
         const actor = scene.cast[i];
@@ -655,10 +656,11 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         const baseY = LANE_Y[lane] ?? LANE_Y.mid;
         const railNudge = /steam_locomotive/.test(actor.sprite || "") ? 10 : 0;
         const footY = baseY + (actor.y || 0) + railNudge;
-        renderables.push({ kind: "actor", actor, i, baseY, footY, sortY: baseY });
+        const laneScale = (actor.size || 96) >= 112 ? 1.0 : (LANE_SCALE[lane] ?? 1.0);
+        renderables.push({ kind: "actor", actor, i, laneScale, baseY, footY, sortY: baseY + (actor.y || 0) * 0.05 });
       }
       const hx = (scene.heroX ?? 0.20) * W + Math.sin(t * 1.2) * 10;
-      renderables.push({ kind: "hero", hx, footY: LANE_Y.front, sortY: LANE_Y.front });
+      renderables.push({ kind: "hero", hx, footY: LANE_Y.front, sortY: LANE_Y.front + 1 });
       renderables.sort((a, b) => a.sortY - b.sortY);
 
       for (const item of renderables) {
@@ -670,34 +672,35 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
           });
           continue;
         }
-        const { actor, i, footY } = item;
+        const { actor, i, laneScale, footY } = item;
         const spImg = loadSpriteImage(actor.sprite);
         if (!spImg || !spImg.complete || spImg.naturalWidth === 0) continue;
-        const sz = Math.round((actor.size || 96) * 1.16);
+        const sz = Math.round((actor.size || 96) * 1.14 * laneScale);
+        const ph = actor.phase ?? i * 1.7;
         let ax = actor.x * W;
         let ay = footY;
         let rot = 0;
 
-        if (actor.anim === "bob") ay += Math.sin(t * 3.2 + i) * 4;
-        else if (actor.anim === "float") ay += Math.sin(t * 2.2 + i) * 8;
-        else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + i)) * -3.5;
-        else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + i) * 18;
+        if (actor.anim === "bob") ay += Math.sin(t * 3.2 + ph) * 4;
+        else if (actor.anim === "float") ay += Math.sin(t * 2.2 + ph) * 8;
+        else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + ph)) * -3.5;
+        else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + ph) * 16;
         else if (actor.anim === "gallop") {
-          ax += Math.sin(t * 2.2 + i) * 28;
-          ay += Math.abs(Math.sin(t * 9.5 + i)) * -8;
+          ax += Math.sin(t * 2.2 + ph) * 28;
+          ay += Math.abs(Math.sin(t * 9.5 + ph)) * -8;
         } else if (actor.anim === "soar" || actor.anim === "glide_takeoff") {
-          const p = (t * 0.22 + i * 0.3) % 1;
+          const p = (t * 0.22 + (ph * 0.17)) % 1;
           ax = W * 0.20 + p * (W * 0.64);
-          ay = H * 0.48 - Math.sin(p * Math.PI) * 72;
+          ay = H * 0.44 - Math.sin(p * Math.PI) * 68;
         } else if (actor.anim === "liftoff") {
           const p = (t * 0.18) % 1;
           ay = LANE_Y.back - p * p * 145;
           ax += Math.sin(t * 35) * 1.5;
         } else if (actor.anim === "moon_hop") {
-          ay += Math.abs(Math.sin(t * 2.0 + i)) * -20;
+          ay += Math.abs(Math.sin(t * 2.0 + ph)) * -20;
         } else if (actor.anim === "swim") {
-          ax += Math.sin(t * 1.2 + i) * 26;
-          ay = H * 0.56 + Math.sin(t * 2.6 + i) * 8;
+          ax += Math.sin(t * 1.2 + ph) * 26;
+          ay = H * 0.56 + Math.sin(t * 2.6 + ph) * 8;
         } else if (actor.anim === "parachute_descent") {
           const p = (t * 0.18) % 1;
           ay = 82 + p * (LANE_Y.back - 88);
