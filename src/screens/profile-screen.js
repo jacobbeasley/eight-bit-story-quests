@@ -156,7 +156,7 @@ export function renderProfileScreen(rootEl, ctx) {
             <button type="button" class="btn btn-sm" id="btnBrowseHof">Browse All</button>
           </div>
           <div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;">
-            Read stories across Bible, Legends, American & World History to collect all 30 Story Badges!
+            Read stories across Bible, Legends, American & World History to collect all ${STORIES.length} Story Badges!
           </div>
           <div class="hof-list">
             ${

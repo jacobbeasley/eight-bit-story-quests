@@ -257,7 +257,7 @@ export const SCENES_WORLD_2 = {
       { sprite: S.mountaineer_climber, x: 0.46, lane: "mid", size: 90, anim: "nod", phase: 0.0 }
     ], heroX: 0.22 },
     { chapters: [6, 8], bg: "everest_summit", fx: "sunbeams", cast: [
-      { sprite: S.lunar_flag, x: 0.76, lane: "back", size: 82, anim: "bob", phase: 0.8 },
+      { sprite: S.bald_eagle, x: 0.78, y: -44, lane: "back", size: 74, anim: "fly", phase: 0.8 },
       { sprite: S.mountaineer_climber, x: 0.44, lane: "mid", size: 94, anim: "bob", phase: 0.0 },
       { sprite: S.mountaineer_climber, x: 0.64, lane: "mid", size: 92, anim: "bob", flip: true, phase: 1.3 }
     ], heroX: 0.20 },
@@ -302,6 +302,6 @@ export const BGS_WORLD_2 = {
   ],
   "everest-hillary-tenzing": [
     "rocky_mountains_pass", "snowy_forest", "iceland_volcano_glacier", "rocky_mountains_pass", "snowy_forest",
-    "iceland_volcano_glacier", "everest_summit", "deep_space_orbit", "everest_summit", "rocky_mountains_pass"
+    "iceland_volcano_glacier", "rocky_mountains_pass", "everest_summit", "iceland_volcano_glacier", "rocky_mountains_pass"
   ]
 };

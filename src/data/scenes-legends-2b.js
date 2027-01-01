@@ -174,7 +174,7 @@ export const BGS_LEGENDS_2B = {
     "moonlit_pine_marsh", "snowy_forest", "eden_waterfall_grove", "autumn_settlement", "colonial_meadow_dawn"
   ],
   "cinderella-slipper": [
-    "vintage_workshop", "garden_eden", "ancient_town_courtyard", "olive_garden_night", "eden_waterfall_grove",
+    "autumn_settlement", "garden_eden", "ancient_town_courtyard", "olive_garden_night", "eden_waterfall_grove",
     "camelot_castle", "medieval_great_hall", "camelot_castle", "ancient_town_courtyard", "medieval_great_hall"
   ],
   "jack-beanstalk": [
