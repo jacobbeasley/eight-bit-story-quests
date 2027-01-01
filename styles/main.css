@@ -935,3 +935,17 @@ html, body {
     display: none;
   }
 }
+
+
+/* Dedicated 2.5D Storybook Theater Stage Canvas (prevents aspect-ratio squashing) */
+.story-stage-canvas {
+  width: 100%;
+  aspect-ratio: 20 / 9;
+  height: auto;
+  max-height: 320px;
+  display: block;
+  border: 2.5px solid var(--border);
+  border-radius: 8px;
+  image-rendering: pixelated;
+  background: #1b2a4a;
+}

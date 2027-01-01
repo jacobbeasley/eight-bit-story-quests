@@ -96,7 +96,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       </div>
 
       <div class="pixel-panel chase-arena-wrap">
-        <canvas id="storyCanvas" class="chase-canvas" width="840" height="250"></canvas>
+        <canvas id="storyCanvas" class="story-stage-canvas" width="800" height="360"></canvas>
       </div>
 
       <div class="pixel-panel" style="padding:16px;margin-bottom:10px;" id="storyBody"></div>
@@ -537,16 +537,35 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
     gctx.restore();
   }
 
+  function drawBackdropCover(gctx, img, W, H, anchorY = 0.72) {
+    const iw = img.naturalWidth || W;
+    const ih = img.naturalHeight || H;
+    const scale = Math.max(W / iw, H / ih);
+    const dw = iw * scale;
+    const dh = ih * scale;
+    const dx = (W - dw) / 2;
+    const dy = (H - dh) * anchorY;
+    gctx.imageSmoothingEnabled = false;
+    gctx.drawImage(img, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+  }
+
   function animateScene(ts) {
     const t = ts / 1000;
     const canvas = rootEl.querySelector("#storyCanvas");
     if (canvas) {
       const gctx = canvas.getContext("2d");
-      const W = canvas.width, H = canvas.height, groundY = H - 34;
+      const W = canvas.width, H = canvas.height;
+      // 2.5D RPG Theater Depth Lanes inside the flat bottom 40% stage floor
+      const LANE_Y = {
+        back: Math.round(H * 0.77),
+        mid: Math.round(H * 0.85),
+        front: Math.round(H * 0.92)
+      };
+      const groundY = LANE_Y.mid;
       const activeIdx = Math.min(pageIdx, story.pages.length - 1);
       const scene = getChapterScene(story.id, activeIdx, story.pages.length);
 
-      const sceneKey = `${story.id}:${scene.bg}:${scene.fx || ""}`;
+      const sceneKey = `${story.id}:${activeIdx}:${scene.bg}:${scene.fx || ""}`;
       if (sceneKey !== lastSceneKey) {
         lastSceneKey = sceneKey;
         sceneChangedAt = ts;
@@ -556,7 +575,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       // Subtle camera motion (sway / shake / gentle zoom)
       if (scene.cam === "sway") {
         gctx.translate(W / 2, H / 2);
-        gctx.rotate(Math.sin(t * 2.1) * 0.016);
+        gctx.rotate(Math.sin(t * 2.1) * 0.015);
         gctx.scale(1.04, 1.04);
         gctx.translate(-W / 2, -H / 2);
       } else if (scene.cam === "shake") {
@@ -570,19 +589,18 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gctx.translate(-W / 2, -H / 2);
       }
 
-      // 1. Panoramic 8-bit backdrop
+      // 1. Panoramic 8-bit backdrop (bottom-anchored cover-crop preserves flat ground plane without squashing!)
       const bgImg = loadSpriteImage(BACKDROP_PATHS[scene.bg]);
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        gctx.imageSmoothingEnabled = false;
-        gctx.drawImage(bgImg, 0, 0, W, H);
+        drawBackdropCover(gctx, bgImg, W, H, 0.72);
       } else {
-        const grad = gctx.createLinearGradient(0, 0, 0, groundY);
+        const grad = gctx.createLinearGradient(0, 0, 0, Math.round(H * 0.6));
         grad.addColorStop(0, theme.skyA);
         grad.addColorStop(1, theme.skyB);
         gctx.fillStyle = grad;
-        gctx.fillRect(0, 0, W, groundY);
+        gctx.fillRect(0, 0, W, Math.round(H * 0.6));
         gctx.fillStyle = theme.ground;
-        gctx.fillRect(0, groundY, W, H - groundY);
+        gctx.fillRect(0, Math.round(H * 0.6), W, H - Math.round(H * 0.6));
       }
 
       // 2. Optional time-of-day / mood lighting tint wash
@@ -594,63 +612,86 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       // 3. Live atmosphere FX
       drawAtmosphereFx(gctx, scene.fx, W, H, groundY, t);
 
-      // 4. Optional subtle fallback props (legacy support)
-      if (scene.props && scene.props.length > 0) {
-        gctx.textAlign = "center";
-        gctx.textBaseline = "middle";
-        for (let i = 0; i < scene.props.length; i++) {
-          const pr = scene.props[i];
-          let px = pr.x * W, py = pr.y * H;
-          if (pr.anim === "float") py += Math.sin(t * 2.4 + i) * 6;
-          else if (pr.anim === "bob") py += Math.sin(t * 3.8 + i) * 3.5;
-          gctx.font = `${pr.size || 28}px sans-serif`;
-          gctx.fillText(pr.icon, Math.round(px), Math.round(py));
+      // 4. Exterior ocean scenes: draw a cozy wooden foreground pier/dock lip on left so hero never stands on open water!
+      const isExteriorOcean = scene.bg === "ocean_voyage";
+      if (isExteriorOcean) {
+        gctx.fillStyle = "#78350f";
+        gctx.fillRect(0, LANE_Y.front - 14, Math.round(W * 0.34), 48);
+        gctx.fillStyle = "#92400e";
+        gctx.fillRect(0, LANE_Y.front - 14, Math.round(W * 0.34), 10);
+        gctx.strokeStyle = "#451a03";
+        gctx.lineWidth = 2;
+        for (let px = 22; px < W * 0.34; px += 26) {
+          gctx.beginPath();
+          gctx.moveTo(px, LANE_Y.front - 14);
+          gctx.lineTo(px, LANE_Y.front + 34);
+          gctx.stroke();
         }
       }
 
-      // 5. Transparent 8-bit character, animal, vehicle & object sprites
+      // 5. Build Y-depth sorted renderables (Painter's Algorithm across Back / Mid / Front lanes)
+      const renderables = [];
       for (let i = 0; i < (scene.cast || []).length; i++) {
         const actor = scene.cast[i];
+        const lane = actor.lane || ((actor.size || 96) >= 112 ? "back" : "mid");
+        const baseY = LANE_Y[lane] ?? LANE_Y.mid;
+        const footY = baseY + (actor.y || 0);
+        renderables.push({ kind: "actor", actor, i, baseY, footY, sortY: baseY });
+      }
+      const hx = (scene.heroX ?? 0.20) * W + Math.sin(t * 1.2) * 10;
+      renderables.push({ kind: "hero", hx, footY: LANE_Y.front, sortY: LANE_Y.front });
+      renderables.sort((a, b) => a.sortY - b.sortY);
+
+      for (const item of renderables) {
+        if (item.kind === "hero") {
+          drawHeroSprite(gctx, hero, item.hx, item.footY, 86, {
+            time: t,
+            mode: pageIdx >= story.pages.length ? "cheer" : "walk",
+            dir: pageIdx >= story.pages.length ? "down" : "right"
+          });
+          continue;
+        }
+        const { actor, i, footY } = item;
         const spImg = loadSpriteImage(actor.sprite);
         if (!spImg || !spImg.complete || spImg.naturalWidth === 0) continue;
-        const sz = actor.size || 88;
+        const sz = Math.round((actor.size || 96) * 1.16);
         let ax = actor.x * W;
-        let ay = groundY + (actor.y || 0);
+        let ay = footY;
         let rot = 0;
 
         if (actor.anim === "bob") ay += Math.sin(t * 3.2 + i) * 4;
-        else if (actor.anim === "float") ay += Math.sin(t * 2.2 + i) * 7;
-        else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + i)) * -3;
-        else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + i) * 16;
+        else if (actor.anim === "float") ay += Math.sin(t * 2.2 + i) * 8;
+        else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + i)) * -3.5;
+        else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + i) * 18;
         else if (actor.anim === "gallop") {
-          ax += Math.sin(t * 2.2 + i) * 26;
-          ay += Math.abs(Math.sin(t * 9.5 + i)) * -7;
+          ax += Math.sin(t * 2.2 + i) * 28;
+          ay += Math.abs(Math.sin(t * 9.5 + i)) * -8;
         } else if (actor.anim === "soar" || actor.anim === "glide_takeoff") {
           const p = (t * 0.22 + i * 0.3) % 1;
-          ax = W * 0.22 + p * (W * 0.62);
-          ay = groundY - 42 - Math.sin(p * Math.PI) * 58;
+          ax = W * 0.20 + p * (W * 0.64);
+          ay = H * 0.48 - Math.sin(p * Math.PI) * 72;
         } else if (actor.anim === "liftoff") {
           const p = (t * 0.18) % 1;
-          ay = groundY - p * p * 110;
+          ay = LANE_Y.back - p * p * 145;
           ax += Math.sin(t * 35) * 1.5;
         } else if (actor.anim === "moon_hop") {
-          ay += Math.abs(Math.sin(t * 2.0 + i)) * -18;
+          ay += Math.abs(Math.sin(t * 2.0 + i)) * -20;
         } else if (actor.anim === "swim") {
-          ax += Math.sin(t * 1.2 + i) * 22;
-          ay += Math.sin(t * 2.6 + i) * 6;
+          ax += Math.sin(t * 1.2 + i) * 26;
+          ay = H * 0.56 + Math.sin(t * 2.6 + i) * 8;
         } else if (actor.anim === "parachute_descent") {
           const p = (t * 0.18) % 1;
-          ay = 65 + p * (groundY - 70);
+          ay = 82 + p * (LANE_Y.back - 88);
           ax += Math.sin(t * 2.4) * 14;
         } else if (actor.anim === "fall") {
           rot = 0.28;
         }
 
-        // Grounded contact shadow (skip for airborne/underwater sprites)
-        if (!["soar", "glide_takeoff", "float", "swim", "parachute_descent", "liftoff"].includes(actor.anim) && (actor.y || 0) >= -8) {
-          gctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+        const airborne = ["soar", "glide_takeoff", "float", "swim", "parachute_descent", "liftoff"].includes(actor.anim) || (actor.y || 0) < -18;
+        if (!airborne && !isExteriorOcean) {
+          gctx.fillStyle = "rgba(15, 23, 42, 0.32)";
           gctx.beginPath();
-          gctx.ellipse(ax, groundY + 4, sz * 0.28, 5, 0, 0, Math.PI * 2);
+          gctx.ellipse(ax, footY + 2, sz * 0.30, 6, 0, 0, Math.PI * 2);
           gctx.fill();
         }
 
@@ -663,21 +704,26 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gctx.restore();
       }
 
-      // 6. Player's animated hero sprite
-      const hx = (scene.heroX ?? 0.24) * W + Math.sin(t * 1.2) * 12;
-      drawHeroSprite(gctx, hero, hx, groundY + 4, 72, {
-        time: t,
-        mode: pageIdx >= story.pages.length ? "cheer" : "walk",
-        dir: pageIdx >= story.pages.length ? "down" : "right"
-      });
+      // 6. Foreground wave crest on exterior ocean scenes so boats sit IN the water!
+      if (isExteriorOcean) {
+        gctx.strokeStyle = "rgba(224, 242, 254, 0.62)";
+        gctx.lineWidth = 4;
+        gctx.beginPath();
+        for (let wx = Math.round(W * 0.32); wx <= W; wx += 22) {
+          const wy = LANE_Y.mid + 8 + Math.sin(wx * 0.045 + t * 3.8) * 4;
+          if (wx === Math.round(W * 0.32)) gctx.moveTo(wx, wy);
+          else gctx.lineTo(wx, wy);
+        }
+        gctx.stroke();
+      }
 
       gctx.restore();
 
-      // 7. Crisp 260ms fade-in when switching acts
+      // 7. Crisp 260ms fade-in when switching chapters/backdrops
       const fadeElapsed = ts - sceneChangedAt;
       if (fadeElapsed < 260) {
         const a = 1 - fadeElapsed / 260;
-        gctx.fillStyle = `rgba(15, 23, 42, ${(a * 0.42).toFixed(2)})`;
+        gctx.fillStyle = `rgba(15, 23, 42, ${(a * 0.38).toFixed(2)})`;
         gctx.fillRect(0, 0, W, H);
       }
     }
