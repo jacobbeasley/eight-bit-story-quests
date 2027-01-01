@@ -67,14 +67,18 @@ test("every chapter of all 66 stories maps to an existing 8-bit backdrop and val
     assert.ok(fs.existsSync(path.resolve(rel)), `Missing story sprite ${k}: ${rel}`);
   }
   for (const st of STORIES) {
-    let prevBg = null;
+    const seenBgs = [];
     for (let i = 0; i < st.pages.length; i++) {
       const sc = getChapterScene(st.id, i, st.pages.length);
       assert.ok(BACKDROP_PATHS[sc.bg], `Invalid backdrop ${sc.bg} on ${st.id} ch.${i + 1}`);
-      if (prevBg !== null) {
-        assert.notEqual(sc.bg, prevBg, `Consecutive duplicate backdrop "${sc.bg}" on ${st.id} ch.${i} -> ch.${i + 1}!`);
+      if (i > 0) {
+        assert.notEqual(sc.bg, seenBgs[i - 1], `Consecutive duplicate backdrop "${sc.bg}" on ${st.id} ch.${i} -> ch.${i + 1}!`);
       }
-      prevBg = sc.bg;
+      if (i >= 3) {
+        const isAbab = sc.bg === seenBgs[i - 2] && seenBgs[i - 1] === seenBgs[i - 3];
+        assert.ok(!isAbab, `A-B-A-B backdrop ping-pong "${seenBgs[i - 3]}/${seenBgs[i - 2]}" on ${st.id} ch.${i - 2}..${i + 1}!`);
+      }
+      seenBgs.push(sc.bg);
       for (const actor of sc.cast || []) {
         assert.ok(fs.existsSync(path.resolve(actor.sprite)), `Missing cast sprite ${actor.sprite} on ${st.id} ch.${i + 1}`);
       }

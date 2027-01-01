@@ -34,9 +34,9 @@ export const STORY_SCENES = {
 export const STORY_CHAPTER_BGS = {
   // Bible Adventures (12)
   "adam-and-eve": [
-    "creation_cosmos", "ocean_voyage", "judean_hills_valley", "creation_cosmos", "galilee_shore",
-    "garden_eden", "eden_waterfall_grove", "garden_eden", "eden_waterfall_grove", "garden_eden",
-    "olive_garden_night", "eden_waterfall_grove", "garden_eden", "judean_hills_valley", "ancient_town_courtyard"
+    "creation_cosmos", "ocean_voyage", "judean_hills_valley", "sunrise_tomb", "galilee_shore",
+    "garden_eden", "eden_waterfall_grove", "colonial_meadow_dawn", "olive_garden_night", "garden_eden",
+    "misty_lake", "eden_waterfall_grove", "judean_hills_valley", "autumn_settlement", "ancient_town_courtyard"
   ],
   "noahs-ark": [
     "judean_hills_valley", "eden_waterfall_grove", "judean_hills_valley", "galilee_shore", "ship_deck_view",
@@ -48,8 +48,8 @@ export const STORY_CHAPTER_BGS = {
     "pyramid_construction", "egypt_desert", "ancient_town_courtyard", "persian_palace", "upper_room_table", "persian_palace"
   ],
   "david-goliath": [
-    "judean_hills_valley", "royal_war_tent", "judean_hills_valley", "ancient_town_courtyard", "judean_hills_valley",
-    "royal_war_tent", "ancient_town_courtyard", "eden_waterfall_grove", "judean_hills_valley", "royal_war_tent"
+    "judean_hills_valley", "royal_war_tent", "olive_garden_night", "ancient_town_courtyard", "judean_hills_valley",
+    "persian_palace", "royal_war_tent", "eden_waterfall_grove", "judean_hills_valley", "ancient_town_courtyard"
   ],
   "daniel-lions": [
     "persian_palace", "ancient_town_courtyard", "persian_palace", "upper_room_table", "ancient_town_courtyard",
@@ -65,8 +65,8 @@ export const STORY_CHAPTER_BGS = {
   ],
   "birth-of-jesus": [
     "ancient_town_courtyard", "eden_waterfall_grove", "judean_hills_valley", "upper_room_table", "bethlehem_night",
-    "judean_hills_valley", "bethlehem_night", "manger_stable", "bethlehem_night", "judean_hills_valley",
-    "bethlehem_night", "manger_stable", "egypt_desert", "manger_stable", "egypt_desert"
+    "olive_garden_night", "judean_hills_valley", "manger_stable", "bethlehem_night", "sunrise_tomb",
+    "ancient_town_courtyard", "manger_stable", "egypt_desert", "nile_riverbank", "egypt_desert"
   ],
   "miracles-of-jesus": [
     "galilee_shore", "judean_hills_valley", "eden_waterfall_grove", "judean_hills_valley", "ship_deck_view",
@@ -83,20 +83,20 @@ export const STORY_CHAPTER_BGS = {
     "upper_room_table", "ancient_town_courtyard", "persian_palace", "ocean_voyage", "galilee_shore", "ancient_town_courtyard"
   ],
   "good-samaritan": [
-    "ancient_town_courtyard", "judean_hills_valley", "egypt_desert", "judean_hills_valley", "egypt_desert",
-    "judean_hills_valley", "upper_room_table", "ancient_town_courtyard"
+    "ancient_town_courtyard", "judean_hills_valley", "egypt_desert", "olive_garden_night", "judean_hills_valley",
+    "sunrise_tomb", "upper_room_table", "ancient_town_courtyard"
   ],
 
   // Classic Legends (6)
   "king-arthur": [
-    "camelot_castle", "snowy_forest", "camelot_castle", "sherwood_forest", "eden_waterfall_grove",
-    "medieval_tourney_field", "camelot_castle", "medieval_tourney_field", "camelot_castle", "medieval_tourney_field",
-    "medieval_great_hall", "camelot_castle", "misty_lake", "sherwood_forest", "medieval_great_hall", "camelot_castle"
+    "camelot_castle", "snowy_forest", "sherwood_oak_camp", "sherwood_forest", "eden_waterfall_grove",
+    "medieval_tourney_field", "camelot_castle", "medieval_great_hall", "tuscan_hills", "medieval_tourney_field",
+    "medieval_great_hall", "misty_lake", "sherwood_forest", "camelot_castle", "medieval_great_hall", "medieval_tourney_field"
   ],
   "green-knight": [
-    "medieval_great_hall", "camelot_castle", "medieval_great_hall", "snowy_forest", "medieval_great_hall",
-    "snowy_forest", "misty_lake", "snowy_forest", "camelot_castle", "medieval_great_hall",
-    "snowy_forest", "medieval_great_hall", "green_chapel_valley", "snowy_forest", "green_chapel_valley"
+    "medieval_great_hall", "camelot_castle", "medieval_tourney_field", "snowy_forest", "sherwood_forest",
+    "rocky_mountains_pass", "misty_lake", "snowy_forest", "camelot_castle", "medieval_great_hall",
+    "iceland_volcano_glacier", "snowy_forest", "green_chapel_valley", "misty_lake", "camelot_castle"
   ],
   "robin-hood": [
     "sherwood_forest", "sherwood_oak_camp", "sherwood_forest", "eden_waterfall_grove", "sherwood_oak_camp",
@@ -104,26 +104,26 @@ export const STORY_CHAPTER_BGS = {
     "camelot_castle", "medieval_tourney_field", "sherwood_forest", "sherwood_oak_camp", "medieval_great_hall"
   ],
   "st-george": [
-    "camelot_castle", "judean_hills_valley", "foggy_dragon_marsh", "misty_lake", "foggy_dragon_marsh",
-    "misty_lake", "foggy_dragon_marsh", "camelot_castle", "medieval_great_hall"
+    "camelot_castle", "judean_hills_valley", "foggy_dragon_marsh", "misty_lake", "sherwood_forest",
+    "foggy_dragon_marsh", "medieval_tourney_field", "camelot_castle", "medieval_great_hall"
   ],
   "trojan-horse": [
-    "ship_deck_view", "troy_beach_walls", "royal_war_tent", "troy_beach_walls", "ship_deck_view",
-    "troy_beach_walls", "troy_city_square", "troy_beach_walls", "troy_city_square", "ocean_voyage"
+    "ship_deck_view", "troy_beach_walls", "royal_war_tent", "ancient_town_courtyard", "ship_deck_view",
+    "troy_beach_walls", "troy_city_square", "olive_garden_night", "troy_city_square", "ocean_voyage"
   ],
   "john-henry": [
-    "appalachian_railroad", "frontier_town", "big_bend_tunnel", "vintage_workshop", "big_bend_tunnel",
-    "tunnel_interior", "big_bend_tunnel", "tunnel_interior", "appalachian_railroad"
+    "appalachian_railroad", "frontier_town", "big_bend_tunnel", "vintage_workshop", "american_prairie_river",
+    "tunnel_interior", "big_bend_tunnel", "autumn_settlement", "appalachian_railroad"
   ],
 
   // American History (6)
   "mayflower": [
-    "colonial_harbor", "ship_deck_view", "ocean_voyage", "ship_deck_view", "ocean_voyage",
-    "colonial_harbor", "ship_deck_view", "snowy_forest", "colonial_meadow_dawn", "autumn_settlement"
+    "colonial_harbor", "ship_deck_view", "ocean_voyage", "galilee_shore", "ship_deck_view",
+    "colonial_harbor", "moonlit_pine_marsh", "snowy_forest", "colonial_meadow_dawn", "autumn_settlement"
   ],
   "paul-revere": [
-    "vintage_workshop", "colonial_boston_night", "colonial_harbor", "ship_deck_view", "colonial_boston_night",
-    "colonial_meadow_dawn", "colonial_boston_night", "colonial_meadow_dawn", "autumn_settlement"
+    "vintage_workshop", "colonial_boston_night", "colonial_harbor", "ship_deck_view", "moonlit_pine_marsh",
+    "colonial_meadow_dawn", "colonial_boston_night", "frontier_town", "autumn_settlement"
   ],
   "lewis-clark": [
     "vintage_workshop", "colonial_harbor", "american_prairie_river", "ship_deck_view", "american_prairie_river",
@@ -131,9 +131,9 @@ export const STORY_CHAPTER_BGS = {
     "american_prairie_river", "rocky_mountains_pass", "snowy_forest", "american_prairie_river", "galilee_shore", "ocean_voyage"
   ],
   "harriet-tubman": [
-    "colonial_meadow_dawn", "moonlit_pine_marsh", "frontier_town", "moonlit_pine_marsh", "colonial_meadow_dawn",
-    "moonlit_pine_marsh", "colonial_meadow_dawn", "autumn_settlement", "moonlit_pine_marsh", "colonial_harbor",
-    "moonlit_pine_marsh", "snowy_forest", "moonlit_pine_marsh", "colonial_harbor", "autumn_settlement"
+    "colonial_meadow_dawn", "moonlit_pine_marsh", "frontier_town", "sherwood_forest", "american_prairie_river",
+    "moonlit_pine_marsh", "colonial_meadow_dawn", "autumn_settlement", "colonial_boston_night", "colonial_harbor",
+    "moonlit_pine_marsh", "snowy_forest", "galilee_shore", "colonial_harbor", "autumn_settlement"
   ],
   "wright-brothers": [
     "vintage_workshop", "colonial_meadow_dawn", "vintage_workshop", "kitty_hawk_dunes", "galilee_shore",
@@ -155,8 +155,8 @@ export const STORY_CHAPTER_BGS = {
     "snowy_forest", "silk_road_gate", "great_wall_construction", "great_wall_watchtower", "great_wall"
   ],
   "viking-explorers": [
-    "nordic_fjord", "ship_deck_view", "ocean_voyage", "ship_deck_view", "ocean_voyage",
-    "iceland_volcano_glacier", "nordic_fjord", "ship_deck_view", "autumn_settlement", "medieval_great_hall"
+    "nordic_fjord", "ship_deck_view", "ocean_voyage", "misty_lake", "ship_deck_view",
+    "iceland_volcano_glacier", "nordic_fjord", "snowy_forest", "autumn_settlement", "medieval_great_hall"
   ],
   "marco-polo": [
     "venice_canals", "ship_deck_view", "venice_canals", "silk_road_gate", "rocky_mountains_pass",
@@ -164,9 +164,9 @@ export const STORY_CHAPTER_BGS = {
     "great_wall_watchtower", "xanadu_palace", "ocean_voyage", "venice_canals", "paris_attic_study"
   ],
   "leonardo-da-vinci": [
-    "tuscan_hills", "renaissance_studio", "tuscan_hills", "renaissance_studio", "tuscan_hills",
-    "eden_waterfall_grove", "renaissance_studio", "vintage_workshop", "tuscan_hills", "kitty_hawk_dunes",
-    "medieval_great_hall", "renaissance_studio", "tuscan_hills", "renaissance_studio", "nobel_hall"
+    "tuscan_hills", "renaissance_studio", "venice_canals", "paris_attic_study", "tuscan_hills",
+    "eden_waterfall_grove", "renaissance_studio", "vintage_workshop", "camelot_castle", "kitty_hawk_dunes",
+    "medieval_great_hall", "renaissance_studio", "tuscan_hills", "venice_canals", "nobel_hall"
   ],
   "marie-curie": [
     "paris_attic_study", "snowy_forest", "paris_attic_study", "vintage_workshop", "paris_attic_study",

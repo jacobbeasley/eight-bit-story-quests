@@ -278,7 +278,7 @@ export const BGS_WORLD_2 = {
   ],
   "ancient-rome-aqueducts": [
     "troy_city_square", "ancient_town_courtyard", "tuscan_hills", "rocky_mountains_pass", "pyramid_construction",
-    "troy_city_square", "tuscan_hills", "ancient_town_courtyard", "nobel_hall", "troy_city_square"
+    "troy_city_square", "tuscan_hills", "ancient_town_courtyard", "ancient_greek_stadium", "troy_city_square"
   ],
   "gutenberg-press": [
     "paris_attic_study", "vintage_workshop", "renaissance_studio", "tuscan_hills", "vintage_workshop",
@@ -293,15 +293,15 @@ export const BGS_WORLD_2 = {
     "radium_shed_night", "paris_attic_study", "nobel_hall", "medieval_great_hall", "nobel_hall"
   ],
   "machu-picchu": [
-    "machu_picchu_clouds", "rocky_mountains_pass", "machu_picchu_clouds", "tuscan_hills", "eden_waterfall_grove",
-    "machu_picchu_clouds", "rocky_mountains_pass", "eden_waterfall_grove", "machu_picchu_clouds", "rocky_mountains_pass"
+    "machu_picchu_clouds", "rocky_mountains_pass", "sunrise_tomb", "tuscan_hills", "eden_waterfall_grove",
+    "machu_picchu_clouds", "iceland_volcano_glacier", "eden_waterfall_grove", "machu_picchu_clouds", "rocky_mountains_pass"
   ],
   "mansa-musa-timbuktu": [
     "nile_riverbank", "egypt_desert", "silk_road_gate", "egypt_desert", "persian_palace",
     "egypt_desert", "timbuktu_library", "ancient_town_courtyard", "timbuktu_library", "persian_palace"
   ],
   "everest-hillary-tenzing": [
-    "rocky_mountains_pass", "snowy_forest", "iceland_volcano_glacier", "rocky_mountains_pass", "snowy_forest",
-    "iceland_volcano_glacier", "rocky_mountains_pass", "everest_summit", "iceland_volcano_glacier", "rocky_mountains_pass"
+    "rocky_mountains_pass", "snowy_forest", "iceland_volcano_glacier", "misty_lake", "snowy_forest",
+    "green_chapel_valley", "rocky_mountains_pass", "everest_summit", "iceland_volcano_glacier", "rocky_mountains_pass"
   ]
 };

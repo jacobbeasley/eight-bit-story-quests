@@ -262,8 +262,8 @@ export const BGS_US_2 = {
     "colonial_meadow_dawn", "frontier_town", "delaware_ice_river", "colonial_meadow_dawn"
   ],
   "ben-franklin": [
-    "colonial_harbor", "vintage_workshop", "colonial_harbor", "vintage_workshop",
-    "frontier_town", "paris_attic_study", "vintage_workshop", "colonial_meadow_dawn",
+    "colonial_harbor", "vintage_workshop", "colonial_boston_night", "vintage_workshop",
+    "frontier_town", "paris_attic_study", "colonial_harbor", "colonial_meadow_dawn",
     "colonial_boston_night", "paris_attic_study", "nobel_hall", "colonial_meadow_dawn"
   ],
   "abraham-lincoln": [
@@ -279,7 +279,7 @@ export const BGS_US_2 = {
   ],
   "george-carver": [
     "eden_waterfall_grove", "autumn_settlement", "paris_attic_study", "tuscan_hills",
-    "vintage_workshop", "tuscan_hills", "vintage_workshop", "american_prairie_river",
+    "vintage_workshop", "colonial_meadow_dawn", "vintage_workshop", "american_prairie_river",
     "nobel_hall", "eden_waterfall_grove"
   ],
   "thomas-edison": [
