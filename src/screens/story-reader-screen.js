@@ -21,13 +21,13 @@ function shuffle(arr) {
 }
 
 const SCENE_THEMES = {
-  garden: { skyA: "#7dd3fc", skyB: "#e0f2fe", ground: "#4ade80", prop: "🌳" },
-  meadow: { skyA: "#60a5fa", skyB: "#dbeafe", ground: "#86efac", prop: "🌼" },
-  sea: { skyA: "#38bdf8", skyB: "#bae6fd", ground: "#0284c7", prop: "🌊" },
-  desert: { skyA: "#fdba74", skyB: "#fef3c7", ground: "#f59e0b", prop: "🏜️" },
-  castle: { skyA: "#a78bfa", skyB: "#ede9fe", ground: "#94a3b8", prop: "🏰" },
-  night: { skyA: "#1e1b4b", skyB: "#312e81", ground: "#334155", prop: "✨" },
-  space: { skyA: "#0f172a", skyB: "#1e293b", ground: "#cbd5e1", prop: "🪐" }
+  garden: { skyA: "#7dd3fc", skyB: "#e0f2fe", ground: "#4ade80" },
+  meadow: { skyA: "#60a5fa", skyB: "#dbeafe", ground: "#86efac" },
+  sea: { skyA: "#38bdf8", skyB: "#bae6fd", ground: "#0284c7" },
+  desert: { skyA: "#fdba74", skyB: "#fef3c7", ground: "#f59e0b" },
+  castle: { skyA: "#a78bfa", skyB: "#ede9fe", ground: "#94a3b8" },
+  night: { skyA: "#1e1b4b", skyB: "#312e81", ground: "#334155" },
+  space: { skyA: "#0f172a", skyB: "#1e293b", ground: "#cbd5e1" }
 };
 
 export function renderStoryReaderScreen(rootEl, ctx, storyId) {
@@ -37,14 +37,16 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
   const hero = getHero(profile.heroId);
   const theme = SCENE_THEMES[story.scene] || SCENE_THEMES.meadow;
 
-  // Preload all backdrops & cast sprites used by this story's chapters
-  const storyAssets = [];
+  // Preload all backdrops & cast sprites used across every chapter of this story
+  const storyAssets = new Set();
   for (let i = 0; i < story.pages.length; i++) {
     const sc = getChapterScene(story.id, i, story.pages.length);
-    if (BACKDROP_PATHS[sc.bg]) storyAssets.push(BACKDROP_PATHS[sc.bg]);
-    for (const c of sc.cast || []) storyAssets.push(c.sprite);
+    if (BACKDROP_PATHS[sc.bg]) storyAssets.add(BACKDROP_PATHS[sc.bg]);
+    for (const c of sc.cast || []) {
+      if (c.sprite) storyAssets.add(c.sprite);
+    }
   }
-  preloadSprites(storyAssets);
+  preloadSprites([...storyAssets]);
 
   gameAudio.playBgm("./assets/music/nursery.mp3");
 
@@ -55,6 +57,8 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
   let completed = false;
   let autoPlay = false;
   let autoPlayTimer = null;
+  let lastSceneKey = "";
+  let sceneChangedAt = performance.now();
 
   function saveBookmark(idx) {
     updateProfile(profile.id, (p) => {
@@ -72,7 +76,7 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
     }
   }
 
-  function render() {
+  function render({ speak = true } = {}) {
     const state = ctx.getState();
     const prof = ctx.getActiveProfile();
     const inQuiz = pageIdx >= story.pages.length;
@@ -92,16 +96,28 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       </div>
 
       <div class="pixel-panel chase-arena-wrap">
-        <canvas id="storyCanvas" class="chase-canvas" width="840" height="240"></canvas>
+        <canvas id="storyCanvas" class="chase-canvas" width="840" height="250"></canvas>
       </div>
 
       <div class="pixel-panel" style="padding:16px;margin-bottom:10px;" id="storyBody"></div>
     `;
 
     rootEl.querySelector("#btnBackLib")?.addEventListener("click", () => { clearAutoTimer(); autoPlay = false; gameTts.stop(); gameAudio.playBack(); ctx.goLibrary(); });
-    rootEl.querySelector("#btnVoice")?.addEventListener("click", () => { ctx.toggleVoice(); render(); });
-    rootEl.querySelector("#btnSfx")?.addEventListener("click", () => { ctx.toggleSfx(); render(); });
-    rootEl.querySelector("#btnBgm")?.addEventListener("click", () => { ctx.toggleBgm("./assets/music/nursery.mp3"); render(); });
+    rootEl.querySelector("#btnVoice")?.addEventListener("click", () => {
+      ctx.toggleVoice();
+      const b = rootEl.querySelector("#btnVoice");
+      if (b) b.textContent = ctx.getState().settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
+    });
+    rootEl.querySelector("#btnSfx")?.addEventListener("click", () => {
+      ctx.toggleSfx();
+      const b = rootEl.querySelector("#btnSfx");
+      if (b) b.textContent = ctx.getState().settings.sfxMuted ? "🔇" : "🔊";
+    });
+    rootEl.querySelector("#btnBgm")?.addEventListener("click", () => {
+      ctx.toggleBgm("./assets/music/nursery.mp3");
+      const b = rootEl.querySelector("#btnBgm");
+      if (b) b.textContent = ctx.getState().settings.bgmEnabled ? "🎵ON" : "🎵OFF";
+    });
 
     const body = rootEl.querySelector("#storyBody");
     if (!inQuiz) {
@@ -140,10 +156,10 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
               if (pageIdx < story.pages.length - 1) {
                 pageIdx++;
                 saveBookmark(pageIdx);
-                render();
+                render({ speak: true });
               } else {
                 autoPlay = false;
-                render();
+                render({ speak: false });
               }
             }, 850);
           }
@@ -154,19 +170,30 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gameAudio.playClick();
         pageIdx = Number(e.target.value);
         saveBookmark(pageIdx);
-        render();
+        render({ speak: true });
       });
       body.querySelector("#btnReadAloud").addEventListener("click", () => { gameAudio.playClick(); speakCurrent(true); });
       body.querySelector("#btnAutoPlay").addEventListener("click", () => {
         gameAudio.playClick();
         autoPlay = !autoPlay;
-        if (!autoPlay) { clearAutoTimer(); gameTts.stop(); render(); }
-        else { render(); speakCurrent(true); }
+        if (!autoPlay) {
+          clearAutoTimer();
+          gameTts.stop();
+          render({ speak: false });
+        } else {
+          render({ speak: true });
+        }
       });
-      body.querySelector("#btnPrevPage").addEventListener("click", () => { if (pageIdx > 0) { clearAutoTimer(); gameAudio.playClick(); pageIdx--; saveBookmark(pageIdx); render(); } });
-      body.querySelector("#btnNextPage").addEventListener("click", () => { clearAutoTimer(); gameAudio.playClick(); pageIdx++; saveBookmark(pageIdx); render(); });
-      if (autoPlay) speakCurrent(true);
-      else speakCurrent(false);
+      body.querySelector("#btnPrevPage").addEventListener("click", () => {
+        if (pageIdx > 0) { clearAutoTimer(); gameAudio.playClick(); pageIdx--; saveBookmark(pageIdx); render({ speak: true }); }
+      });
+      body.querySelector("#btnNextPage").addEventListener("click", () => {
+        clearAutoTimer(); gameAudio.playClick(); pageIdx++; saveBookmark(pageIdx); render({ speak: true });
+      });
+      if (speak) {
+        if (autoPlay) speakCurrent(true);
+        else speakCurrent(false);
+      }
     } else {
       const qObj = story.quiz[quizIdx];
       const choices = shuffle([qObj.a, ...qObj.wrong]);
@@ -185,14 +212,14 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
           </div>
         </div>
       `;
-      gameTts.speak(qObj.q);
+      if (speak) gameTts.speak(qObj.q);
       body.querySelectorAll("[data-ans]").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (btn.dataset.ans === qObj.a) {
             gameAudio.playKeyHit(quizIdx + 1);
             if (quizIdx + 1 < story.quiz.length) {
               quizIdx++;
-              render();
+              render({ speak: true });
             } else {
               finishStory();
             }
@@ -255,33 +282,41 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         </div>
       </div>
     `;
-    modalRoot.querySelector("#btnBackToShelf").addEventListener("click", () => {
+    const backBtn = modalRoot.querySelector("#btnBackToShelf");
+    const closeAndReturn = () => {
       gameAudio.playClick();
       modalRoot.innerHTML = "";
       ctx.goLibrary();
-    });
+    };
+    backBtn?.addEventListener("click", closeAndReturn);
+    setTimeout(() => backBtn?.focus(), 60);
   }
 
   function drawAtmosphereFx(gctx, fx, W, H, groundY, t) {
+    if (!fx) return;
     gctx.save();
     if (fx === "snow") {
       gctx.fillStyle = "rgba(255, 255, 255, 0.9)";
-      for (let i = 0; i < 38; i++) {
+      for (let i = 0; i < 40; i++) {
         const sx = ((i * 73 + t * (22 + (i % 4) * 8) + Math.sin(t * 2 + i) * 14) % (W + 20)) - 10;
         const sy = ((i * 41 + t * (34 + (i % 5) * 9)) % (H + 10)) - 5;
         const sz = 2 + (i % 3);
         gctx.fillRect(Math.round(sx), Math.round(sy), sz, sz);
       }
-    } else if (fx === "rain") {
+    } else if (fx === "rain" || fx === "lightning") {
       gctx.strokeStyle = "rgba(186, 230, 253, 0.65)";
       gctx.lineWidth = 2;
-      for (let i = 0; i < 36; i++) {
-        const rx = ((i * 59 - t * 140) % (W + 40) + W + 40) % (W + 40) - 20;
-        const ry = ((i * 37 + t * 260) % (H + 30)) - 15;
+      for (let i = 0; i < 38; i++) {
+        const rx = ((i * 59 - t * 145) % (W + 40) + W + 40) % (W + 40) - 20;
+        const ry = ((i * 37 + t * 270) % (H + 30)) - 15;
         gctx.beginPath();
         gctx.moveTo(rx, ry);
         gctx.lineTo(rx - 6, ry + 14);
         gctx.stroke();
+      }
+      if (fx === "lightning" && Math.sin(t * 2.1) > 0.96) {
+        gctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        gctx.fillRect(0, 0, W, H);
       }
     } else if (fx === "rainbow") {
       const colors = ["rgba(239,68,68,0.45)", "rgba(249,115,22,0.45)", "rgba(234,179,8,0.45)", "rgba(34,197,94,0.45)", "rgba(59,130,246,0.45)", "rgba(168,85,247,0.45)"];
@@ -292,30 +327,67 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gctx.arc(W * 0.52, groundY + 42, 220 - i * 7, Math.PI * 1.08, Math.PI * 1.92);
         gctx.stroke();
       });
-    } else if (fx === "stars") {
-      for (let i = 0; i < 24; i++) {
+    } else if (fx === "stars" || fx === "star_glow") {
+      for (let i = 0; i < 28; i++) {
         const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.4 + i * 1.3));
         gctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
         const x = (i * 97 + 23) % W;
-        const y = (i * 31 + 12) % Math.floor(groundY * 0.65);
+        const y = (i * 31 + 12) % Math.floor(groundY * 0.62);
         gctx.fillRect(x, y, 3, 3);
       }
-    } else if (fx === "sunbeams") {
-      gctx.fillStyle = "rgba(254, 243, 199, 0.14)";
+      if (fx === "star_glow") {
+        const sx = W * 0.58, sy = 38;
+        const pulse = 22 + Math.sin(t * 3.2) * 6;
+        const grad = gctx.createRadialGradient(sx, sy, 2, sx, sy, pulse * 2.2);
+        grad.addColorStop(0, "rgba(254, 249, 195, 0.95)");
+        grad.addColorStop(0.4, "rgba(253, 224, 71, 0.35)");
+        grad.addColorStop(1, "rgba(253, 224, 71, 0)");
+        gctx.fillStyle = grad;
+        gctx.beginPath();
+        gctx.arc(sx, sy, pulse * 2.2, 0, Math.PI * 2);
+        gctx.fill();
+        gctx.fillStyle = "#fef9c3";
+        gctx.fillRect(sx - 2, sy - 14, 4, 28);
+        gctx.fillRect(sx - 14, sy - 2, 28, 4);
+      }
+    } else if (fx === "sunbeams" || fx === "divine_rays") {
+      const alpha = fx === "divine_rays" ? 0.22 : 0.14;
+      gctx.fillStyle = `rgba(254, 243, 199, ${alpha})`;
       for (let i = 0; i < 5; i++) {
-        const bx = 120 + i * 165 + Math.sin(t * 0.7 + i) * 18;
+        const bx = 110 + i * 165 + Math.sin(t * 0.7 + i) * 18;
         gctx.beginPath();
         gctx.moveTo(bx - 18, 0);
-        gctx.lineTo(bx + 26, 0);
-        gctx.lineTo(bx + 90, groundY + 20);
-        gctx.lineTo(bx + 15, groundY + 20);
+        gctx.lineTo(bx + 28, 0);
+        gctx.lineTo(bx + 96, groundY + 24);
+        gctx.lineTo(bx + 12, groundY + 24);
         gctx.closePath();
         gctx.fill();
       }
+    } else if (fx === "clouds") {
+      gctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+      for (let i = 0; i < 5; i++) {
+        const cx = ((i * 195 + t * (10 + (i % 3) * 4)) % (W + 140)) - 70;
+        const cy = 26 + (i % 3) * 24;
+        gctx.fillRect(Math.round(cx), cy, 56, 12);
+        gctx.fillRect(Math.round(cx + 12), cy - 8, 32, 10);
+      }
+    } else if (fx === "waves" || fx === "ocean_swells") {
+      gctx.strokeStyle = "rgba(224, 242, 254, 0.55)";
+      gctx.lineWidth = 3;
+      for (let r = 0; r < 3; r++) {
+        const wy = groundY - 4 + r * 12;
+        gctx.beginPath();
+        for (let x = 0; x <= W; x += 24) {
+          const y = wy + Math.sin(x * 0.04 + t * (3.2 + r * 0.6) + r) * 4;
+          if (x === 0) gctx.moveTo(x, y);
+          else gctx.lineTo(x, y);
+        }
+        gctx.stroke();
+      }
     } else if (fx === "fireflies") {
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 18; i++) {
         const fxX = (i * 61 + Math.sin(t * 1.4 + i) * 26 + W) % W;
-        const fxY = groundY - 20 - ((i * 29) % 110) + Math.cos(t * 2 + i) * 10;
+        const fxY = groundY - 20 - ((i * 29) % 115) + Math.cos(t * 2 + i) * 10;
         const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + i));
         gctx.fillStyle = `rgba(253, 224, 71, ${a.toFixed(2)})`;
         gctx.beginPath();
@@ -326,6 +398,120 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       const a = 0.10 + 0.06 * Math.sin(t * 7);
       gctx.fillStyle = fx === "torch" ? `rgba(251, 146, 60, ${a.toFixed(2)})` : `rgba(56, 189, 248, ${a.toFixed(2)})`;
       gctx.fillRect(0, 0, W, H);
+    } else if (fx === "radium_aura") {
+      const cx = W * 0.64, cy = groundY - 38;
+      const r = 68 + Math.sin(t * 3.5) * 12;
+      const grad = gctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+      grad.addColorStop(0, "rgba(56, 189, 248, 0.52)");
+      grad.addColorStop(0.55, "rgba(34, 211, 238, 0.22)");
+      grad.addColorStop(1, "rgba(34, 211, 238, 0)");
+      gctx.fillStyle = grad;
+      gctx.beginPath();
+      gctx.arc(cx, cy, r, 0, Math.PI * 2);
+      gctx.fill();
+      for (let i = 0; i < 14; i++) {
+        const px = cx + Math.sin(t * 2.1 + i * 1.9) * 58;
+        const py = cy + 20 - ((t * 32 + i * 17) % 88);
+        gctx.fillStyle = "rgba(125, 211, 252, 0.85)";
+        gctx.fillRect(Math.round(px), Math.round(py), 3, 3);
+      }
+    } else if (fx === "aurora_borealis") {
+      const colors = ["rgba(52, 211, 153, 0.26)", "rgba(56, 189, 248, 0.22)", "rgba(167, 139, 250, 0.20)"];
+      colors.forEach((col, band) => {
+        gctx.fillStyle = col;
+        gctx.beginPath();
+        gctx.moveTo(0, 0);
+        for (let x = 0; x <= W; x += 40) {
+          const y = 44 + band * 24 + Math.sin(x * 0.012 + t * 1.4 + band) * 18;
+          gctx.lineTo(x, y);
+        }
+        gctx.lineTo(W, 0);
+        gctx.closePath();
+        gctx.fill();
+      });
+    } else if (fx === "mist_drift") {
+      for (let i = 0; i < 4; i++) {
+        const mx = ((i * 250 + t * (16 + i * 5)) % (W + 240)) - 120;
+        const my = groundY - 38 - i * 18;
+        gctx.fillStyle = "rgba(226, 232, 240, 0.24)";
+        gctx.fillRect(Math.round(mx), my, 180, 18);
+      }
+    } else if (fx === "wind_streaks") {
+      gctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      gctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        const wx = ((i * 115 + t * 240) % (W + 100)) - 50;
+        const wy = 28 + (i * 23) % (groundY - 40);
+        gctx.beginPath();
+        gctx.moveTo(wx, wy);
+        gctx.lineTo(wx + 38, wy);
+        gctx.stroke();
+      }
+    } else if (fx === "bubbles") {
+      gctx.strokeStyle = "rgba(186, 230, 253, 0.78)";
+      gctx.lineWidth = 2;
+      for (let i = 0; i < 20; i++) {
+        const bx = (i * 47 + Math.sin(t * 2 + i) * 10 + W) % W;
+        const by = H - ((t * (28 + (i % 4) * 8) + i * 29) % H);
+        gctx.beginPath();
+        gctx.arc(bx, by, 3 + (i % 4), 0, Math.PI * 2);
+        gctx.stroke();
+      }
+    } else if (fx === "falling_leaves" || fx === "petals_palms") {
+      const palette = fx === "petals_palms"
+        ? ["#22c55e", "#4ade80", "#16a34a"]
+        : ["#f97316", "#eab308", "#dc2626", "#f59e0b"];
+      for (let i = 0; i < 20; i++) {
+        const lx = ((i * 63 + t * 26 + Math.sin(t * 2.5 + i) * 18) % (W + 30)) - 15;
+        const ly = ((i * 39 + t * 34) % (groundY + 10));
+        gctx.fillStyle = palette[i % palette.length];
+        gctx.fillRect(Math.round(lx), Math.round(ly), 7, 4);
+      }
+    } else if (fx === "steam_puffs" || fx === "signal_smoke") {
+      const baseX = fx === "signal_smoke" ? W * 0.72 : W * 0.68;
+      for (let i = 0; i < 12; i++) {
+        const p = ((t * 0.65 + i / 12) % 1);
+        const sx = baseX + Math.sin(t * 2 + i) * 14 + p * 26;
+        const sy = groundY - 46 - p * 125;
+        gctx.fillStyle = `rgba(241, 245, 249, ${(0.65 * (1 - p)).toFixed(2)})`;
+        gctx.beginPath();
+        gctx.arc(sx, sy, 6 + p * 16, 0, Math.PI * 2);
+        gctx.fill();
+      }
+    } else if (fx === "dragon_fire") {
+      for (let i = 0; i < 18; i++) {
+        const p = ((t * 1.6 + i / 18) % 1);
+        const fxX = W * 0.68 - p * 160;
+        const fxY = groundY - 56 + Math.sin(p * 8 + i) * 12;
+        gctx.fillStyle = p < 0.4 ? "rgba(254, 240, 138, 0.9)" : p < 0.75 ? "rgba(249, 115, 22, 0.85)" : "rgba(220, 38, 38, 0.65)";
+        gctx.fillRect(Math.round(fxX), Math.round(fxY), 8 + p * 6, 8 + p * 6);
+      }
+    } else if (fx === "arrow_flight") {
+      const p = (t * 0.9) % 1;
+      const ax = W * 0.36 + p * (W * 0.38);
+      const ay = groundY - 52 - Math.sin(p * Math.PI) * 16;
+      gctx.fillStyle = "#f59e0b";
+      gctx.fillRect(Math.round(ax), Math.round(ay), 22, 3);
+      gctx.fillStyle = "#e2e8f0";
+      gctx.fillRect(Math.round(ax + 20), Math.round(ay - 2), 6, 7);
+    } else if (fx === "rocket_exhaust" || fx === "launch") {
+      const cx = W * 0.62;
+      for (let i = 0; i < 24; i++) {
+        const p = ((t * 1.4 + i / 24) % 1);
+        const ex = cx + Math.sin(i * 3.1 + t * 6) * (18 + p * 64);
+        const ey = groundY - 10 + p * 22;
+        gctx.fillStyle = p < 0.35 ? "rgba(251, 146, 60, 0.88)" : `rgba(248, 250, 252, ${(0.8 * (1 - p)).toFixed(2)})`;
+        gctx.beginPath();
+        gctx.arc(ex, ey, 8 + p * 18, 0, Math.PI * 2);
+        gctx.fill();
+      }
+    } else if (fx === "desert_shimmer") {
+      gctx.fillStyle = "rgba(254, 215, 170, 0.22)";
+      for (let i = 0; i < 16; i++) {
+        const dx = ((i * 64 + t * 55) % (W + 30)) - 15;
+        const dy = groundY - 12 - ((i * 19) % 70);
+        gctx.fillRect(Math.round(dx), Math.round(dy), 5, 2);
+      }
     } else if (fx === "birds") {
       gctx.strokeStyle = "#1b2a4a";
       gctx.lineWidth = 2;
@@ -339,12 +525,13 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gctx.lineTo(bx + 7, by - flap);
         gctx.stroke();
       }
-    } else if (fx === "sparks" || fx === "launch") {
+    } else if (fx === "sparks" || fx === "embers") {
+      const col = fx === "embers" ? "rgba(251, 146, 60, 0.9)" : "rgba(253, 224, 71, 0.9)";
       for (let i = 0; i < 18; i++) {
-        const px = W * 0.52 + Math.sin(t * 5 + i * 2.1) * (fx === "launch" ? 80 : 120);
-        const py = groundY - ((t * 70 + i * 23) % 140);
-        gctx.fillStyle = fx === "launch" ? "rgba(255,255,255,0.75)" : "rgba(253,224,71,0.9)";
-        gctx.fillRect(Math.round(px), Math.round(py), fx === "launch" ? 7 : 4, fx === "launch" ? 7 : 4);
+        const px = W * 0.54 + Math.sin(t * 4.5 + i * 2.1) * 120;
+        const py = groundY - ((t * 68 + i * 23) % 140);
+        gctx.fillStyle = col;
+        gctx.fillRect(Math.round(px), Math.round(py), 4, 4);
       }
     }
     gctx.restore();
@@ -359,7 +546,31 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       const activeIdx = Math.min(pageIdx, story.pages.length - 1);
       const scene = getChapterScene(story.id, activeIdx, story.pages.length);
 
-      // 1. Draw real 8-bit panoramic backdrop (fallback to theme gradient while loading)
+      const sceneKey = `${story.id}:${scene.bg}:${scene.fx || ""}`;
+      if (sceneKey !== lastSceneKey) {
+        lastSceneKey = sceneKey;
+        sceneChangedAt = ts;
+      }
+
+      gctx.save();
+      // Subtle camera motion (sway / shake / gentle zoom)
+      if (scene.cam === "sway") {
+        gctx.translate(W / 2, H / 2);
+        gctx.rotate(Math.sin(t * 2.1) * 0.016);
+        gctx.scale(1.04, 1.04);
+        gctx.translate(-W / 2, -H / 2);
+      } else if (scene.cam === "shake") {
+        const sx = Math.sin(t * 36) * 2.4;
+        const sy = Math.cos(t * 42) * 1.8;
+        gctx.translate(sx, sy);
+      } else if (scene.cam === "zoomIn") {
+        const z = 1 + Math.min(0.05, ((ts - sceneChangedAt) / 1000) * 0.008);
+        gctx.translate(W / 2, H / 2);
+        gctx.scale(z, z);
+        gctx.translate(-W / 2, -H / 2);
+      }
+
+      // 1. Panoramic 8-bit backdrop
       const bgImg = loadSpriteImage(BACKDROP_PATHS[scene.bg]);
       if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
         gctx.imageSmoothingEnabled = false;
@@ -374,62 +585,111 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
         gctx.fillRect(0, groundY, W, H - groundY);
       }
 
-      // 2. Draw live chapter atmosphere effects (snow, rain, rainbow, sunbeams, stars, birds, etc.)
-      drawAtmosphereFx(gctx, scene.fx, W, H, groundY, t);
-
-      // 3. Draw chapter-specific props & objects
-      gctx.textAlign = "center";
-      gctx.textBaseline = "middle";
-      for (let i = 0; i < (scene.props || []).length; i++) {
-        const pr = scene.props[i];
-        let px = pr.x * W;
-        let py = pr.y * H;
-        if (pr.anim === "float") py += Math.sin(t * 2.4 + i) * 6;
-        else if (pr.anim === "bob") py += Math.sin(t * 3.8 + i) * 3.5;
-        else if (pr.anim === "fly") {
-          px = ((pr.x * W + t * 28) % (W + 40)) - 20;
-          py += Math.sin(t * 4 + i) * 7;
-        }
-        gctx.font = `${pr.size || 32}px sans-serif`;
-        gctx.fillText(pr.icon, Math.round(px), Math.round(py));
+      // 2. Optional time-of-day / mood lighting tint wash
+      if (scene.tint) {
+        gctx.fillStyle = scene.tint;
+        gctx.fillRect(0, 0, W, H);
       }
 
-      // 4. Draw transparent 8-bit story character & object sprites
+      // 3. Live atmosphere FX
+      drawAtmosphereFx(gctx, scene.fx, W, H, groundY, t);
+
+      // 4. Optional subtle fallback props (legacy support)
+      if (scene.props && scene.props.length > 0) {
+        gctx.textAlign = "center";
+        gctx.textBaseline = "middle";
+        for (let i = 0; i < scene.props.length; i++) {
+          const pr = scene.props[i];
+          let px = pr.x * W, py = pr.y * H;
+          if (pr.anim === "float") py += Math.sin(t * 2.4 + i) * 6;
+          else if (pr.anim === "bob") py += Math.sin(t * 3.8 + i) * 3.5;
+          gctx.font = `${pr.size || 28}px sans-serif`;
+          gctx.fillText(pr.icon, Math.round(px), Math.round(py));
+        }
+      }
+
+      // 5. Transparent 8-bit character, animal, vehicle & object sprites
       for (let i = 0; i < (scene.cast || []).length; i++) {
         const actor = scene.cast[i];
         const spImg = loadSpriteImage(actor.sprite);
         if (!spImg || !spImg.complete || spImg.naturalWidth === 0) continue;
-        const sz = actor.size || 86;
+        const sz = actor.size || 88;
         let ax = actor.x * W;
         let ay = groundY + (actor.y || 0);
+        let rot = 0;
+
         if (actor.anim === "bob") ay += Math.sin(t * 3.2 + i) * 4;
         else if (actor.anim === "float") ay += Math.sin(t * 2.2 + i) * 7;
         else if (actor.anim === "nod") ay += Math.abs(Math.sin(t * 2.6 + i)) * -3;
         else if (actor.anim === "walk") ax += Math.sin(t * 1.4 + i) * 16;
+        else if (actor.anim === "gallop") {
+          ax += Math.sin(t * 2.2 + i) * 26;
+          ay += Math.abs(Math.sin(t * 9.5 + i)) * -7;
+        } else if (actor.anim === "soar" || actor.anim === "glide_takeoff") {
+          const p = (t * 0.22 + i * 0.3) % 1;
+          ax = W * 0.22 + p * (W * 0.62);
+          ay = groundY - 42 - Math.sin(p * Math.PI) * 58;
+        } else if (actor.anim === "liftoff") {
+          const p = (t * 0.18) % 1;
+          ay = groundY - p * p * 110;
+          ax += Math.sin(t * 35) * 1.5;
+        } else if (actor.anim === "moon_hop") {
+          ay += Math.abs(Math.sin(t * 2.0 + i)) * -18;
+        } else if (actor.anim === "swim") {
+          ax += Math.sin(t * 1.2 + i) * 22;
+          ay += Math.sin(t * 2.6 + i) * 6;
+        } else if (actor.anim === "parachute_descent") {
+          const p = (t * 0.18) % 1;
+          ay = 65 + p * (groundY - 70);
+          ax += Math.sin(t * 2.4) * 14;
+        } else if (actor.anim === "fall") {
+          rot = 0.28;
+        }
 
-        // Grounded contact shadow
-        gctx.fillStyle = "rgba(15, 23, 42, 0.28)";
-        gctx.beginPath();
-        gctx.ellipse(ax, groundY + 4, sz * 0.28, 5, 0, 0, Math.PI * 2);
-        gctx.fill();
+        // Grounded contact shadow (skip for airborne/underwater sprites)
+        if (!["soar", "glide_takeoff", "float", "swim", "parachute_descent", "liftoff"].includes(actor.anim) && (actor.y || 0) >= -8) {
+          gctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+          gctx.beginPath();
+          gctx.ellipse(ax, groundY + 4, sz * 0.28, 5, 0, 0, Math.PI * 2);
+          gctx.fill();
+        }
 
+        gctx.save();
         gctx.imageSmoothingEnabled = false;
-        gctx.drawImage(spImg, Math.round(ax - sz / 2), Math.round(ay - sz + 6), sz, sz);
+        gctx.translate(Math.round(ax), Math.round(ay - sz / 2 + 6));
+        if (actor.flip) gctx.scale(-1, 1);
+        if (rot) gctx.rotate(rot);
+        gctx.drawImage(spImg, Math.round(-sz / 2), Math.round(-sz / 2), sz, sz);
+        gctx.restore();
       }
 
-      // 5. Draw the player's animated hero sprite
-      const baseHeroX = (scene.heroX ?? 0.25) * W;
-      const walkX = completed ? baseHeroX : baseHeroX + Math.sin(t * 1.6) * 14;
-      drawHeroSprite(gctx, hero, Math.min(W - 80, Math.max(60, walkX)), groundY + 6, 74, {
+      // 6. Player's animated hero sprite
+      const hx = (scene.heroX ?? 0.24) * W + Math.sin(t * 1.2) * 12;
+      drawHeroSprite(gctx, hero, hx, groundY + 4, 72, {
         time: t,
-        mode: completed ? "cheer" : "walk",
-        dir: completed ? "down" : "right"
+        mode: pageIdx >= story.pages.length ? "cheer" : "walk",
+        dir: pageIdx >= story.pages.length ? "down" : "right"
       });
+
+      gctx.restore();
+
+      // 7. Crisp 260ms fade-in when switching acts
+      const fadeElapsed = ts - sceneChangedAt;
+      if (fadeElapsed < 260) {
+        const a = 1 - fadeElapsed / 260;
+        gctx.fillStyle = `rgba(15, 23, 42, ${(a * 0.42).toFixed(2)})`;
+        gctx.fillRect(0, 0, W, H);
+      }
     }
     rafId = requestAnimationFrame(animateScene);
   }
 
-  render();
+  render({ speak: true });
   rafId = requestAnimationFrame(animateScene);
-  return () => { clearAutoTimer(); autoPlay = false; if (rafId) cancelAnimationFrame(rafId); };
+  return () => {
+    clearAutoTimer();
+    autoPlay = false;
+    gameTts.stop();
+    if (rafId) cancelAnimationFrame(rafId);
+  };
 }

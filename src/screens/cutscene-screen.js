@@ -22,7 +22,7 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
   gameAudio.playBgm("./assets/music/victory.mp3");
   gameAudio.playLevelComplete();
   launchConfettiShower(60);
-  gameTts.speak(`Hooray ${profile.name}! You finished all 7 worlds and ran straight into a giant hug with Mom and Dad!`);
+  gameTts.speak(`Hooray ${profile.name}! You completed your Story Quests and ran straight into a giant hug with Mom and Dad!`);
 
   let startTime = performance.now();
   let rafId = null;
@@ -38,6 +38,9 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
         <span class="hud-title">👑 GRAND VICTORY CELEBRATION!</span>
       </div>
       <div class="hud-group">
+        <button type="button" class="btn btn-icon" id="btnCutVoice">${ctx.getState().settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF"}</button>
+        <button type="button" class="btn btn-icon" id="btnCutSfx">${ctx.getState().settings.sfxMuted ? "🔇" : "🔊"}</button>
+        <button type="button" class="btn btn-icon" id="btnCutBgm">${ctx.getState().settings.bgmEnabled ? "🎵ON" : "🎵OFF"}</button>
         <button type="button" class="btn btn-sm" id="btnSkipCutscene">Skip ⏭</button>
       </div>
     </div>
@@ -45,7 +48,7 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
     <div class="pixel-panel" style="padding:12px;margin-bottom:12px;">
       <canvas id="cutsceneCanvas" class="chase-canvas" width="840" height="250" style="height:clamp(180px, 32vw, 250px);"></canvas>
       <div id="cutsceneCaption" style="text-align:center;font-family:var(--font-mono);font-weight:900;font-size:15px;margin-top:10px;min-height:24px;">
-        ${esc(profile.name)} conquered all 7 worlds!
+        ${esc(profile.name)} completed ${profile.completedStoryIds?.length || 0} Story Quests!
       </div>
     </div>
 
@@ -70,7 +73,7 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
           ✓ Recorded in the Hall of Fame! You are an 8-Bit Story Explorer Superstar!
         </div>
         <div class="hud-group" style="justify-content:center;">
-          <button type="button" class="btn btn-primary" id="btnCutsceneMap" style="font-size:14px;">🗺 World Map</button>
+          <button type="button" class="btn btn-primary" id="btnCutsceneMap" style="font-size:14px;">📚 Story Library</button>
           <button type="button" class="btn" id="btnCutsceneHome" style="font-size:14px;">🏠 Main Menu</button>
         </div>
       </div>
@@ -143,7 +146,7 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
       dadX = W - 20 - p * 340;
       momX = W + 50 - p * 340;
       parentHop = -Math.abs(Math.sin(elapsed * 10)) * 8;
-      captionEl.textContent = `🏃 ${profile.name} escaped all 7 worlds!`;
+      captionEl.textContent = `🏃 ${profile.name} finished their Story Quests!`;
     } else if (elapsed < 4.8) {
       heroX = 415; dadX = 468; momX = 528;
       heroMode = "idle";
@@ -205,9 +208,24 @@ export function renderCutsceneScreen(rootEl, ctx, completedLevel) {
     launchConfettiShower(40);
   };
 
+  rootEl.querySelector("#btnCutVoice")?.addEventListener("click", () => {
+    ctx.toggleVoice();
+    const b = rootEl.querySelector("#btnCutVoice");
+    if (b) b.textContent = ctx.getState().settings.voiceEnabled !== false ? "🗣️ON" : "🗣️OFF";
+  });
+  rootEl.querySelector("#btnCutSfx")?.addEventListener("click", () => {
+    ctx.toggleSfx();
+    const b = rootEl.querySelector("#btnCutSfx");
+    if (b) b.textContent = ctx.getState().settings.sfxMuted ? "🔇" : "🔊";
+  });
+  rootEl.querySelector("#btnCutBgm")?.addEventListener("click", () => {
+    ctx.toggleBgm("./assets/music/victory.mp3");
+    const b = rootEl.querySelector("#btnCutBgm");
+    if (b) b.textContent = ctx.getState().settings.bgmEnabled ? "🎵ON" : "🎵OFF";
+  });
   rootEl.querySelector("#btnCutsceneSaveHof")?.addEventListener("click", saveHof);
   rootEl.querySelector("#cutsceneHofName")?.addEventListener("keydown", (e) => { if (e.key === "Enter") saveHof(); });
-  rootEl.querySelector("#btnCutsceneMap")?.addEventListener("click", () => { gameAudio.playClick(); ctx.goWorldMap(); });
+  rootEl.querySelector("#btnCutsceneMap")?.addEventListener("click", () => { gameAudio.playClick(); (ctx.goLibrary || ctx.goWorldMap)(); });
   rootEl.querySelector("#btnCutsceneHome")?.addEventListener("click", () => { gameAudio.playClick(); ctx.goHome(); });
 
   rafId = requestAnimationFrame(drawCutscene);
