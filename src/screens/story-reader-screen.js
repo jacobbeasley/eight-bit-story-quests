@@ -612,30 +612,49 @@ export function renderStoryReaderScreen(rootEl, ctx, storyId) {
       // 3. Live atmosphere FX
       drawAtmosphereFx(gctx, scene.fx, W, H, groundY, t);
 
-      // 4. Exterior ocean scenes: draw a cozy wooden foreground pier/dock lip on left so hero never stands on open water!
+      // 4. Exterior ocean scenes: draw a detailed 8-bit wooden pier/dock on left so hero never stands on open water!
       const isExteriorOcean = scene.bg === "ocean_voyage";
       if (isExteriorOcean) {
-        gctx.fillStyle = "#78350f";
-        gctx.fillRect(0, LANE_Y.front - 14, Math.round(W * 0.34), 48);
-        gctx.fillStyle = "#92400e";
-        gctx.fillRect(0, LANE_Y.front - 14, Math.round(W * 0.34), 10);
-        gctx.strokeStyle = "#451a03";
-        gctx.lineWidth = 2;
-        for (let px = 22; px < W * 0.34; px += 26) {
-          gctx.beginPath();
-          gctx.moveTo(px, LANE_Y.front - 14);
-          gctx.lineTo(px, LANE_Y.front + 34);
-          gctx.stroke();
+        const pierW = Math.round(W * 0.34);
+        const pierY = LANE_Y.front - 16;
+        // Support pilings into the water
+        gctx.fillStyle = "#451a03";
+        for (let px = 18; px < pierW - 8; px += 48) {
+          gctx.fillRect(px, pierY + 12, 10, 42);
+          gctx.fillStyle = "#78350f";
+          gctx.fillRect(px + 2, pierY + 12, 4, 42);
+          gctx.fillStyle = "#451a03";
         }
+        // Horizontal wooden deck planks with top highlight & plank seams
+        gctx.fillStyle = "#78350f";
+        gctx.fillRect(0, pierY, pierW, 20);
+        gctx.fillStyle = "#b45309";
+        gctx.fillRect(0, pierY, pierW, 5);
+        gctx.fillStyle = "#92400e";
+        gctx.fillRect(0, pierY + 5, pierW, 8);
+        gctx.fillStyle = "#451a03";
+        gctx.fillRect(0, pierY + 18, pierW, 3);
+        for (let px = 20; px < pierW; px += 24) {
+          gctx.fillRect(px, pierY, 2, 18);
+        }
+        // Mooring bollard post at end of pier
+        gctx.fillStyle = "#451a03";
+        gctx.fillRect(pierW - 14, pierY - 12, 12, 16);
+        gctx.fillStyle = "#d97706";
+        gctx.fillRect(pierW - 12, pierY - 10, 6, 10);
       }
 
       // 5. Build Y-depth sorted renderables (Painter's Algorithm across Back / Mid / Front lanes)
+      const isShipDeck = scene.bg === "ship_deck_view";
       const renderables = [];
       for (let i = 0; i < (scene.cast || []).length; i++) {
         const actor = scene.cast[i];
+        // Avoid drawing an exterior full-ship sprite on top of the interior ship deck!
+        if (isShipDeck && /wooden_ship|noahs_ark_boat|viking_longship/.test(actor.sprite || "")) continue;
         const lane = actor.lane || ((actor.size || 96) >= 112 ? "back" : "mid");
         const baseY = LANE_Y[lane] ?? LANE_Y.mid;
-        const footY = baseY + (actor.y || 0);
+        const railNudge = /steam_locomotive/.test(actor.sprite || "") ? 10 : 0;
+        const footY = baseY + (actor.y || 0) + railNudge;
         renderables.push({ kind: "actor", actor, i, baseY, footY, sortY: baseY });
       }
       const hx = (scene.heroX ?? 0.20) * W + Math.sin(t * 1.2) * 10;
