@@ -22,26 +22,32 @@ test("same-origin isolation guard: unique storageKey, cachePrefix, and manifest 
   assert.ok(sw.includes('const CACHE_PREFIX = "sbq-pwa-"'));
 });
 
-test("all 4 shelves and all 30 stories (including 12 Bible stories) have valid chapters & quizzes", () => {
+test("all 4 shelves and all 66 stories (22 Bible, 16 Legends, 14 US, 14 World) have valid chapters & quizzes", () => {
   assert.equal(SHELVES.length, 4);
-  assert.equal(STORIES.length, 30);
-  assert.equal(STORIES.filter((s) => s.shelf === "bible").length, 12);
-  assert.equal(STORIES.filter((s) => s.shelf === "legends").length, 6);
-  assert.equal(STORIES.filter((s) => s.shelf === "us_history").length, 6);
-  assert.equal(STORIES.filter((s) => s.shelf === "world_history").length, 6);
+  assert.equal(STORIES.length, 66);
+  assert.equal(STORIES.filter((s) => s.shelf === "bible").length, 22);
+  assert.equal(STORIES.filter((s) => s.shelf === "legends").length, 16);
+  assert.equal(STORIES.filter((s) => s.shelf === "us_history").length, 14);
+  assert.equal(STORIES.filter((s) => s.shelf === "world_history").length, 14);
+  const seenIds = new Set();
   let epicCount = 0;
   let totalChapters = 0;
   for (const st of STORIES) {
+    assert.ok(!seenIds.has(st.id), `Duplicate story id: ${st.id}`);
+    seenIds.add(st.id);
     assert.ok(st.pages.length >= 8, `${st.id} needs >= 8 chapters`);
     if (st.pages.length >= 15) epicCount++;
     totalChapters += st.pages.length;
+    for (let i = 0; i < st.pages.length; i++) {
+      assert.ok(st.pages[i].text.includes("\n\n"), `${st.id} ch.${i + 1} should have multi-paragraph fairytale prose`);
+    }
     assert.ok(st.quiz.length >= 4, `${st.id} needs >= 4 quiz questions`);
     for (const q of st.quiz) {
       assert.ok(q.q && q.a && q.wrong.length === 3);
     }
   }
-  assert.ok(epicCount >= 12, `Expected >= 12 grand epics (15+ chapters), got ${epicCount}`);
-  assert.ok(totalChapters >= 350, `Expected >= 350 total chapters, got ${totalChapters}`);
+  assert.ok(epicCount >= 15, `Expected >= 15 grand epics (15+ chapters), got ${epicCount}`);
+  assert.ok(totalChapters >= 750, `Expected >= 750 total chapters, got ${totalChapters}`);
 });
 
 test("profile, completed stories star tally, and Hall of Fame persistence", () => {
@@ -53,7 +59,7 @@ test("profile, completed stories star tally, and Hall of Fame persistence", () =
   assert.equal(loadState(mem).hallOfFame[0].stars, 6);
 });
 
-test("every chapter of all 30 stories maps to an existing 8-bit backdrop and valid story sprites", () => {
+test("every chapter of all 66 stories maps to an existing 8-bit backdrop and valid story sprites", () => {
   for (const [k, rel] of Object.entries(BACKDROP_PATHS)) {
     assert.ok(fs.existsSync(path.resolve(rel)), `Missing backdrop ${k}: ${rel}`);
   }

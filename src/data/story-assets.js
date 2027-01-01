@@ -63,7 +63,16 @@ export const BACKDROP_PATHS = {
   pyramid_construction: "./assets/backdrops/pyramid_construction.png",
   iceland_volcano_glacier: "./assets/backdrops/iceland_volcano_glacier.png",
   paris_attic_study: "./assets/backdrops/paris_attic_study.png",
-  tuscan_hills: "./assets/backdrops/tuscan_hills.png"
+  tuscan_hills: "./assets/backdrops/tuscan_hills.png",
+  // Wave 2 Signature Backdrops (8)
+  red_sea_parted: "./assets/backdrops/red_sea_parted.png",
+  fiery_furnace: "./assets/backdrops/fiery_furnace.png",
+  ancient_greek_stadium: "./assets/backdrops/ancient_greek_stadium.png",
+  delaware_ice_river: "./assets/backdrops/delaware_ice_river.png",
+  machu_picchu_clouds: "./assets/backdrops/machu_picchu_clouds.png",
+  everest_summit: "./assets/backdrops/everest_summit.png",
+  beanstalk_clouds: "./assets/backdrops/beanstalk_clouds.png",
+  timbuktu_library: "./assets/backdrops/timbuktu_library.png"
 };
 
 export const STORY_SPRITE_PATHS = {
@@ -158,5 +167,22 @@ export const STORY_SPRITE_PATHS = {
   treasure_chest: "./assets/story-sprites/treasure_chest.png",
   royal_banner_tent: "./assets/story-sprites/royal_banner_tent.png",
   wooden_barrel_crates: "./assets/story-sprites/wooden_barrel_crates.png",
-  lunar_flag: "./assets/story-sprites/lunar_flag.png"
+  lunar_flag: "./assets/story-sprites/lunar_flag.png",
+  // Wave 2 Bulk Hero, Legend & History Sprites (16)
+  moses_staff: "./assets/story-sprites/moses_staff.png",
+  mulan_warrior: "./assets/story-sprites/mulan_warrior.png",
+  paul_bunyan_ox: "./assets/story-sprites/paul_bunyan_ox.png",
+  cinderella_princess: "./assets/story-sprites/cinderella_princess.png",
+  pinocchio_puppet: "./assets/story-sprites/pinocchio_puppet.png",
+  anansi_spider: "./assets/story-sprites/anansi_spider.png",
+  george_washington: "./assets/story-sprites/george_washington.png",
+  abraham_lincoln: "./assets/story-sprites/abraham_lincoln.png",
+  amelia_plane: "./assets/story-sprites/amelia_plane.png",
+  ben_franklin_kite: "./assets/story-sprites/ben_franklin_kite.png",
+  edison_lightbulb: "./assets/story-sprites/edison_lightbulb.png",
+  galileo_telescope: "./assets/story-sprites/galileo_telescope.png",
+  gutenberg_press: "./assets/story-sprites/gutenberg_press.png",
+  mountaineer_climber: "./assets/story-sprites/mountaineer_climber.png",
+  olympic_runner: "./assets/story-sprites/olympic_runner.png",
+  burning_bush: "./assets/story-sprites/burning_bush.png"
 };

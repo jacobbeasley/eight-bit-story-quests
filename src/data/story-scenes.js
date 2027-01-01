@@ -1,21 +1,33 @@
 import { BACKDROP_PATHS, STORY_SPRITE_PATHS } from "./story-assets.js";
 import { SCENES_BIBLE } from "./scenes-bible.js";
+import { SCENES_BIBLE_2A, BGS_BIBLE_2A } from "./scenes-bible-2a.js";
+import { SCENES_BIBLE_2B, BGS_BIBLE_2B } from "./scenes-bible-2b.js";
 import { SCENES_LEGENDS } from "./scenes-legends.js";
+import { SCENES_LEGENDS_2A, BGS_LEGENDS_2A } from "./scenes-legends-2a.js";
+import { SCENES_LEGENDS_2B, BGS_LEGENDS_2B } from "./scenes-legends-2b.js";
 import { SCENES_US } from "./scenes-us.js";
+import { SCENES_US_2, BGS_US_2 } from "./scenes-us-2.js";
 import { SCENES_WORLD } from "./scenes-world.js";
+import { SCENES_WORLD_2, BGS_WORLD_2 } from "./scenes-world-2.js";
 
 export { BACKDROP_PATHS, STORY_SPRITE_PATHS };
 
 export const STORY_SCENES = {
   ...SCENES_BIBLE,
+  ...SCENES_BIBLE_2A,
+  ...SCENES_BIBLE_2B,
   ...SCENES_LEGENDS,
+  ...SCENES_LEGENDS_2A,
+  ...SCENES_LEGENDS_2B,
   ...SCENES_US,
-  ...SCENES_WORLD
+  ...SCENES_US_2,
+  ...SCENES_WORLD,
+  ...SCENES_WORLD_2
 };
 
 
 /**
- * Per-chapter curated backdrop sequences across all 30 stories (364 chapters).
+ * Per-chapter curated backdrop sequences across all 66 stories (753 chapters).
  * Guarantees ZERO consecutive duplicate backdrops (bgs[i] !== bgs[i - 1]) on every page turn
  * by alternating naturally across wide vistas, close-ups, interiors, and exteriors.
  */
@@ -159,7 +171,15 @@ export const STORY_CHAPTER_BGS = {
   "marie-curie": [
     "paris_attic_study", "snowy_forest", "paris_attic_study", "vintage_workshop", "paris_attic_study",
     "radium_shed_night", "vintage_workshop", "radium_shed_night", "nobel_hall", "colonial_meadow_dawn"
-  ]
+  ],
+
+  // Wave 2 Stories (36 new books across all 4 shelves)
+  ...BGS_BIBLE_2A,
+  ...BGS_BIBLE_2B,
+  ...BGS_LEGENDS_2A,
+  ...BGS_LEGENDS_2B,
+  ...BGS_US_2,
+  ...BGS_WORLD_2
 };
 
 export function getChapterScene(storyId, pageIdx, totalPages = 3) {
